@@ -2,7 +2,7 @@ import os, json, time, random, asyncio, requests, edge_tts
 from PIL import Image, ImageDraw, ImageFont
 from moviepy.editor import AudioFileClip, ImageClip, concatenate_videoclips
 
-GEMINI_KEY = os.environ["GEMINI_API_KEY"].strip()
+API_KEY = os.environ["GEMINI_API_KEY"].strip()
 IG_USER_ID = os.environ["IG_USER_ID"].strip()
 IG_TOKEN = os.environ["IG_ACCESS_TOKEN"].strip()
 
@@ -18,7 +18,7 @@ topics = [
 ]
 chosen_topic = random.choice(topics)
 
-# 1. Generate Trending Hook Title + 22-sec Hinglish Story via Gemini
+# 1. Generate Trending Hook Title + 22-sec Hinglish Story via Groq
 prompt = f"""Create a viral 22-second Hindu spiritual story Reel about: {chosen_topic}.
 Write in simple Hinglish using ONLY English letters (no Hindi Devanagari script, no emojis inside hook_title or scene text).
 Return ONLY valid JSON with these exact keys:
@@ -30,23 +30,26 @@ Return ONLY valid JSON with these exact keys:
 Give exactly 4 scenes (Curiosity Hook, Story Moment, Turning Point, Divine Moral).
 Use ONLY valid lowercase Twemoji hex codes from this list: 1fab7, 1f549, 1f418, 1f99a, 1f3b6, 1f525, 2728, 1f64f, 1f319, 2600, 1f451, 1f3f9, 1f412, 1f4d6."""
 
-if GEMINI_KEY.startswith("AQ."):
-    api_url = f"https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key={GEMINI_KEY}"
-else:
-    api_url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_KEY}"
-
 res = requests.post(
-    api_url,
-    json={"contents": [{"role": "user", "parts": [{"text": prompt}]}]}
+    "https://api.groq.com/openai/v1/chat/completions",
+    headers={
+        "Authorization": f"Bearer {API_KEY}",
+        "Content-Type": "application/json"
+    },
+    json={
+        "model": "llama-3.3-70b-versatile",
+        "messages": [{"role": "user", "content": prompt}],
+        "response_format": {"type": "json_object"},
+        "temperature": 0.8
+    }
 ).json()
 
-if "candidates" not in res:
-    print("Gemini API Error:", res)
-    raise RuntimeError(f"Gemini API failed: {res}")
+if "choices" not in res:
+    print("Groq API Error:", res)
+    raise RuntimeError(f"Groq API failed: {res}")
 
-raw_text = res["candidates"][0]["content"]["parts"][0]["text"]
-clean_json = raw_text.strip().removeprefix("```json").removesuffix("```").strip()
-data = json.loads(clean_json)
+raw_text = res["choices"][0]["message"]["content"]
+data = json.loads(raw_text)
 
 # 2. Generate Voiceover & Render 2D Animated Clips with Trending Title Banner
 clips = []
@@ -61,11 +64,13 @@ async def make_audio(text, path):
     communicate = edge_tts.Communicate(text, "en-IN-PrabhatNeural", rate="+5%")
     await communicate.save(path)
 
-hook_title = data.get("hook_title", "DIVINE KATHA").upper()[:28]
+raw_hook = "".join(c for c in data.get("hook_title", "DIVINE KATHA") if ord(c) < 128).strip()
+hook_title = (raw_hook or "DIVINE KATHA").upper()[:28]
 
 for i, scene in enumerate(data["scenes"]):
+    clean_line = "".join(c for c in scene["text"] if ord(c) < 128).strip()
     audio_path = f"scene_{i}.mp3"
-    asyncio.run(make_audio(scene["text"], audio_path))
+    asyncio.run(make_audio(clean_line, audio_path))
     audio_clip = AudioFileClip(audio_path)
 
     img = Image.new("RGB", (1080, 1920), "#120D24")
@@ -92,7 +97,7 @@ for i, scene in enumerate(data["scenes"]):
     icon = Image.open("icon.png").convert("RGBA").resize((210, 210))
     img.paste(icon, (435, 640), icon)
 
-    words = scene["text"].split()
+    words = clean_line.split()
     lines = [" ".join(words[j:j+3]) for j in range(0, len(words), 3)]
     y_text = 975
     for line in lines:
