@@ -3,8 +3,7 @@ from PIL import Image, ImageDraw, ImageFont
 from moviepy.editor import AudioFileClip, ImageClip, concatenate_videoclips
 
 API_KEY = os.environ["GEMINI_API_KEY"].strip()
-IG_USER_ID = os.environ["IG_USER_ID"].strip()
-IG_TOKEN = os.environ["IG_ACCESS_TOKEN"].strip()
+WEBHOOK_URL = os.environ["IG_ACCESS_TOKEN"].strip()
 
 topics = [
     "Bal Krishna childhood leela and makhan chori",
@@ -37,8 +36,6 @@ def model_priority(name):
     return 3
 
 chat_models.sort(key=model_priority)
-if not chat_models:
-    raise RuntimeError(f"No active Groq text models found: {models_res}")
 
 prompt = f"""Create a viral 22-second Hindu spiritual story Reel about: {chosen_topic}.
 Write in simple Hinglish using ONLY English letters (no Hindi Devanagari script, no emojis inside hook_title or scene text).
@@ -54,7 +51,6 @@ Use ONLY valid lowercase Twemoji hex codes from this list: 1fab7, 1f549, 1f418, 
 data = None
 last_err = None
 for model_id in chat_models[:5]:
-    print("Trying Groq model:", model_id)
     res = requests.post(
         "https://api.groq.com/openai/v1/chat/completions",
         headers=headers,
@@ -81,7 +77,7 @@ for model_id in chat_models[:5]:
 if not data:
     raise RuntimeError(f"Groq story generation failed: {last_err}")
 
-# 2. Generate Voiceover & Render 2D Animated Clips with Trending Title Banner
+# 2. Generate Voiceover & Render 2D Animated Clips
 clips = []
 try:
     font_main = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 52)
@@ -108,12 +104,10 @@ for i, scene in enumerate(data["scenes"]):
     draw.rounded_rectangle([85, 390, 995, 1530], radius=55, fill="#1C1438", outline="#F59E0B", width=5)
     draw.rounded_rectangle([105, 410, 975, 1510], radius=45, outline="#FDE68A", width=2)
 
-    # Top Trending Hook Title Banner
     draw.rounded_rectangle([160, 455, 920, 535], radius=25, fill="#F59E0B")
     h_box = draw.textbbox((0, 0), hook_title, font=font_hook)
     draw.text(((1080 - (h_box[2] - h_box[0])) / 2, 474), hook_title, font=font_hook, fill="#120D24")
 
-    # Golden Halo Aura Behind 2D Icon
     draw.ellipse([380, 585, 700, 905], fill="#3B275E", outline="#F59E0B", width=4)
 
     hex_code = scene.get("emoji_hex", "2728").lower().strip()
@@ -148,7 +142,7 @@ for i, scene in enumerate(data["scenes"]):
 final_video = concatenate_videoclips(clips, method="compose")
 final_video.write_videofile("reel.mp4", fps=30, codec="libx264", audio_codec="aac")
 
-# 3. Upload MP4 to temporary public host for Instagram Graph API
+# 3. Upload MP4 to temporary public host
 with open("reel.mp4", "rb") as f:
     up = requests.post(
         "https://litterbox.catbox.moe/resources/internals/api.php",
@@ -164,36 +158,12 @@ if not video_url.startswith("http"):
 
 print("Uploaded Video URL:", video_url)
 
-# 4. Publish to Instagram Reels
-container = requests.post(
-    f"https://graph.facebook.com/v21.0/{IG_USER_ID}/media",
-    data={
-        "media_type": "REELS",
-        "video_url": video_url,
-        "caption": data.get("caption", f"{hook_title} #krishna #sanatandharma #spiritualreels"),
-        "access_token": IG_TOKEN
-    }
-).json()
-print("IG Container:", container)
-
-if "id" not in container:
-    raise RuntimeError(f"Instagram upload failed: {container}")
-
-creation_id = container["id"]
-for _ in range(25):
-    time.sleep(10)
-    status = requests.get(
-        f"https://graph.facebook.com/v21.0/{creation_id}",
-        params={"fields": "status_code", "access_token": IG_TOKEN}
-    ).json()
-    print("IG Status:", status)
-    if status.get("status_code") == "FINISHED":
-        break
-    if status.get("status_code") == "ERROR":
-        raise RuntimeError(f"Instagram processing error: {status}")
-
-pub = requests.post(
-    f"https://graph.facebook.com/v21.0/{IG_USER_ID}/media_publish",
-    data={"creation_id": creation_id, "access_token": IG_TOKEN}
-).json()
-print("Published Reel with Hook Title:", hook_title, pub)
+# 4. Send Video URL & Caption to Make.com Webhook
+caption_text = data.get("caption", f"{hook_title} #krishna #sanatandharma #spiritualreels")
+hook_res = requests.post(
+    WEBHOOK_URL,
+    json={"video_url": video_url, "caption": caption_text, "hook_title": hook_title}
+)
+print("Make Webhook Status:", hook_res.status_code, hook_res.text)
+if hook_res.status_code >= 400:
+    raise RuntimeError(f"Webhook failed: {hook_res.text}")
