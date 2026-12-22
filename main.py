@@ -44,7 +44,7 @@ def generate_story():
     Themes allowed: sun, moon, aura, fire.
     """
     resp = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt,
     )
     text = resp.text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
