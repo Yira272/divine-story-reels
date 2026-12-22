@@ -3,7 +3,7 @@ import json
 import os
 import subprocess
 from google import genai
-import edge_tts
+from gtts import gTTS
 from playwright.async_api import async_playwright
 import requests
 
@@ -109,13 +109,8 @@ async def render_assets(story):
             await page.set_content(html)
             await page.screenshot(path=img_path)
 
-            tts = edge_tts.Communicate(
-                scene["narration"],
-                voice="hi-IN-MadhurNeural",
-                rate="-8%",
-                pitch="-4Hz"
-            )
-            await tts.save(audio_path)
+            tts = gTTS(text=scene["narration"], lang="hi", slow=False)
+            tts.save(audio_path)
 
             # Create scene clip with subtle slow zoom-in
             subprocess.run([
