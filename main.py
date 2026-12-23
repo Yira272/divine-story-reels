@@ -66,7 +66,7 @@ Rules:
   ]
 }}
 """
-      resp = None
+    resp = None
     last_err = None
     for attempt in range(4):
         try:
