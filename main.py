@@ -91,9 +91,8 @@ Return STRICT JSON only (no markdown fences):
             text = text[4:]
     return json.loads(text.strip())
 
-
 def download_ai_image(prompt, art_style, out_path):
-        full_prompt = (
+    full_prompt = (
         f"{prompt}, {art_style}, authentic Indian Hindu mythology, "
         "vertical 9:16 composition, dignified faces, accurate traditional attire, "
         "no horns, no demon features, no grotesque faces, no text, no watermark"
