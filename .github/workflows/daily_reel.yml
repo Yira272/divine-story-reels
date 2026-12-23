@@ -28,8 +28,6 @@ jobs:
       - name: Install Python deps and Playwright
         run: |
           pip install -r requirements.txt
-          playwright install chromium
-          playwright install-deps chromium
 
       - name: Generate video
         env:
