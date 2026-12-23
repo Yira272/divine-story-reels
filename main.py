@@ -236,21 +236,25 @@ def render_reel(scenes, art_style):
     if os.path.exists("assets/bgm.mp3"):
         total_dur = get_duration(merged)
         fade_start = max(0, total_dur - 1.5)
-        subprocess.run(
-            [
-                "ffmpeg", "-y",
-                "-i", merged,
-                "-stream_loop", "-1", "-i", "assets/bgm.mp3",
-                "-filter_complex",
-                f"[1:a]volume=0.16,afade=t=out:st={fade_start}:d=1.5[bgm];"
-                "[0:a][bgm]amix=inputs=2:duration=first[a]",
-                "-map", "0:v", "-map", "[a]",
-                "-c:v", "copy", "-c:a", "aac",
-                "-shortest",
-                OUT_VIDEO,
-            ],
-            check=True,
-        )
+        try:
+            subprocess.run(
+                [
+                    "ffmpeg", "-y",
+                    "-i", merged,
+                    "-stream_loop", "-1", "-i", "assets/bgm.mp3",
+                    "-t", str(total_dur),
+                    "-filter_complex",
+                    f"[1:a]volume=0.16,afade=t=out:st={fade_start}:d=1.5[bgm];"
+                    "[0:a][bgm]amix=inputs=2:duration=first:dropout_transition=0[a]",
+                    "-map", "0:v:0", "-map", "[a]",
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                    OUT_VIDEO,
+                ],
+                check=True,
+            )
+        except Exception as e:
+            print(f"BGM mix failed ({e}), saving video without BGM")
+            os.replace(merged, OUT_VIDEO)
     else:
         os.replace(merged, OUT_VIDEO)
 
