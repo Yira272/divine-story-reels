@@ -65,7 +65,8 @@ def download_ai_image(prompt, out_path, seed):
         "clean bold outlines, vibrant glowing aura, vertical 9:16 composition, no text, no watermark"
     )
     encoded = urllib.parse.quote(full_prompt)
-    url = f"[https://image.pollinations.ai/prompt/](https://image.pollinations.ai/prompt/){encoded}?width=1080&height=1920&nologo=true&seed={seed}"
+    url = f"https://image.pollinations.ai/prompt/{encoded}?width=1080&height=1920&nologo=true&seed={seed}"
+
     r = requests.get(url, timeout=90)
     r.raise_for_status()
     with open(out_path, "wb") as f:
@@ -74,7 +75,7 @@ def download_ai_image(prompt, out_path, seed):
 def generate_voiceover(text, raw_audio, voice_path):
     if ELEVENLABS_API_KEY:
         try:
-            url = f"[https://api.elevenlabs.io/v1/text-to-speech/](https://api.elevenlabs.io/v1/text-to-speech/){ELEVENLABS_VOICE_ID}"
+            url = f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVENLABS_VOICE_ID}"
             headers = {
                 "Accept": "audio/mpeg",
                 "Content-Type": "application/json",
