@@ -66,10 +66,22 @@ Rules:
   ]
 }}
 """
-    resp = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=prompt,
-    )
+      resp = None
+    last_err = None
+    for attempt in range(4):
+        try:
+            resp = client.models.generate_content(
+                model="gemini-3.5-flash-lite",
+                contents=prompt,
+            )
+            break
+        except Exception as e:
+            last_err = e
+            print(f"Gemini busy (attempt {attempt + 1}/4), retrying in 10s... {e}")
+            time.sleep(10)
+    if resp is None:
+        raise RuntimeError(f"Gemini failed after 4 tries: {last_err}")
+  
     text = resp.text.strip()
     if text.startswith("```"):
         text = text.split("```")[1]
