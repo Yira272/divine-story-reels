@@ -60,42 +60,50 @@ def generate_story():
     return data
 
 def download_ai_image(prompt, out_path, seed):
+    import base64
     import time
-    from huggingface_hub import InferenceClient
 
     full_prompt = (
         f"{prompt}, 2d vector cartoon illustration style, Indian mythological art, "
         "clean bold outlines, vibrant glowing aura, vertical 9:16 composition, no text"
     )
-    hf_token = os.environ.get("HF_TOKEN", "").strip()
-    if not hf_token:
-        raise RuntimeError("HF_TOKEN secret is missing in GitHub Actions")
+    account_id = os.environ.get("CF_ACCOUNT_ID", "").strip()
+    api_token = os.environ.get("CF_API_TOKEN", "").strip()
+    if not account_id or not api_token:
+        raise RuntimeError("CF_ACCOUNT_ID or CF_API_TOKEN secret is missing in GitHub Actions")
 
-    client = InferenceClient(provider="auto", api_key=hf_token)
-    models = [
-        "black-forest-labs/FLUX.1-schnell",
-        "stabilityai/stable-diffusion-xl-base-1.0",
-        "black-forest-labs/FLUX.1-dev",
-    ]
+    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/@cf/black-forest-labs/flux-1-schnell"
+    headers = {
+        "Authorization": f"Bearer {api_token}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "prompt": full_prompt,
+        "steps": 4,
+    }
 
     last_error = ""
-    for model in models:
+    for attempt in range(3):
         try:
-            image = client.text_to_image(
-                full_prompt,
-                model=model,
-                width=768,
-                height=1344,
-            )
-            image.save(out_path)
-            print(f"Image generated successfully using {model}")
-            return
+            r = requests.post(url, headers=headers, json=payload, timeout=120)
+            if r.status_code == 200:
+                data = r.json()
+                b64_img = data.get("result", {}).get("image")
+                if b64_img:
+                    with open(out_path, "wb") as f:
+                        f.write(base64.b64decode(b64_img))
+                    print("Image generated successfully using Cloudflare FLUX.1-schnell")
+                    return
+                last_error = f"No image in response: {str(data)[:200]}"
+            else:
+                last_error = f"{r.status_code}: {r.text[:200]}"
+            print(f"CF attempt {attempt + 1} failed: {last_error}")
         except Exception as e:
-            last_error = f"{model}: {e}"
-            print(f"HF failed on {model}: {e}")
-            time.sleep(5)
+            last_error = str(e)
+            print(f"CF error (attempt {attempt + 1}): {e}")
+        time.sleep(6)
 
-    raise RuntimeError(f"Could not generate AI image. Last error: {last_error}")
+    raise RuntimeError(f"Could not generate AI image from Cloudflare. Last error: {last_error}")
 
 def generate_voiceover(text, raw_audio, voice_path):
     if ELEVENLABS_API_KEY:
