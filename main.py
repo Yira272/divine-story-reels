@@ -64,23 +64,28 @@ def download_ai_image(prompt, out_path, seed):
         f"{prompt}, 2d vector cartoon illustration style, Indian mythological art, "
         "clean bold outlines, vibrant glowing aura, vertical 9:16 composition, no text"
     )
-    encoded = urllib.parse.quote(full_prompt)
-    urls = [
-        f"https://image.pollinations.ai/prompt/{encoded}?width=768&height=1344&seed={seed}",
-        f"https://image.pollinations.ai/prompt/{encoded}?width=576&height=1024&seed={seed}&model=flux",
-    ]
-    headers = {"User-Agent": "Mozilla/5.0"}
-    for url in urls:
-        try:
-            r = requests.get(url, headers=headers, timeout=90)
-            if r.status_code == 200 and len(r.content) > 5000:
-                with open(out_path, "wb") as f:
-                    f.write(r.content)
-                return
-            print(f"Image attempt failed ({r.status_code}), trying fallback...")
-        except Exception as e:
-            print("Image attempt error:", e)
-    raise RuntimeError("Could not download AI image from Pollinations.ai")
+    hf_token = os.environ.get("HF_TOKEN", "").strip()
+    if not hf_token:
+        raise RuntimeError("HF_TOKEN secret is missing in GitHub Actions")
+
+    url = "https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell"
+    headers = {"Authorization": f"Bearer {hf_token}"}
+    payload = {
+        "inputs": full_prompt,
+        "parameters": {"width": 768, "height": 1344}
+    }
+
+    for attempt in range(3):
+        r = requests.post(url, headers=headers, json=payload, timeout=120)
+        if r.status_code == 200 and len(r.content) > 5000:
+            with open(out_path, "wb") as f:
+                f.write(r.content)
+            return
+        print(f"HF attempt {attempt + 1} failed ({r.status_code}): {r.text[:200]}")
+        import time
+        time.sleep(8)
+
+    raise RuntimeError("Could not generate AI image from Hugging Face")
 
 def generate_voiceover(text, raw_audio, voice_path):
     if ELEVENLABS_API_KEY:
