@@ -68,7 +68,8 @@ def download_ai_image(prompt, out_path, seed):
     if not hf_token:
         raise RuntimeError("HF_TOKEN secret is missing in GitHub Actions")
 
-    url = "https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell"
+    url = "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell"
+
     headers = {"Authorization": f"Bearer {hf_token}"}
     payload = {
         "inputs": full_prompt,
