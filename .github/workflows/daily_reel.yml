@@ -50,3 +50,11 @@ jobs:
           export VIDEO_URL=$(gh release view "$TAG" --json assets --jq '.assets[0].url')
           export CAPTION=$(cat caption.txt)
           python -c "import os, requests; r=requests.post(os.environ['MAKE_WEBHOOK_URL'], json={'video_url': os.environ['VIDEO_URL'], 'caption': os.environ['CAPTION']}); print(r.status_code, r.text); r.raise_for_status()"
+          
+      - name: Save used topics
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add used_topics.txt
+          git commit -m "Update used topics" || true
+          git push
