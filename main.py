@@ -62,15 +62,25 @@ def generate_story():
 def download_ai_image(prompt, out_path, seed):
     full_prompt = (
         f"{prompt}, 2d vector cartoon illustration style, Indian mythological art, "
-        "clean bold outlines, vibrant glowing aura, vertical 9:16 composition, no text, no watermark"
+        "clean bold outlines, vibrant glowing aura, vertical 9:16 composition, no text"
     )
     encoded = urllib.parse.quote(full_prompt)
-    url = f"https://image.pollinations.ai/prompt/{encoded}?width=1080&height=1920&nologo=true&seed={seed}"
-
-    r = requests.get(url, timeout=90)
-    r.raise_for_status()
-    with open(out_path, "wb") as f:
-        f.write(r.content)
+    urls = [
+        f"https://image.pollinations.ai/prompt/{encoded}?width=768&height=1344&seed={seed}",
+        f"https://image.pollinations.ai/prompt/{encoded}?width=576&height=1024&seed={seed}&model=flux",
+    ]
+    headers = {"User-Agent": "Mozilla/5.0"}
+    for url in urls:
+        try:
+            r = requests.get(url, headers=headers, timeout=90)
+            if r.status_code == 200 and len(r.content) > 5000:
+                with open(out_path, "wb") as f:
+                    f.write(r.content)
+                return
+            print(f"Image attempt failed ({r.status_code}), trying fallback...")
+        except Exception as e:
+            print("Image attempt error:", e)
+    raise RuntimeError("Could not download AI image from Pollinations.ai")
 
 def generate_voiceover(text, raw_audio, voice_path):
     if ELEVENLABS_API_KEY:
