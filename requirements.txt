@@ -1,3 +1,4 @@
 google-genai
 gTTS
 requests
+huggingface_hub
