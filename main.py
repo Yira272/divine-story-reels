@@ -35,33 +35,35 @@ def generate_script():
     used = get_used_topics()
     client = genai.Client(api_key=GEMINI_API_KEY)
     prompt = f"""
-Ek high-energy Indian mythological Instagram Reel script likho.
-Topic koi bilkul NAYA ho jo is list me na ho: {used}.
+Tum ek viral Indian mythology Instagram Reels creator ho. Tumhe aisi trending Reel script likhni hai jiska watch-time 100% ho aur viewers ruk kar comment, share aur save karein.
+Topic koi bilkul NAYA aur intriguing/lesser-known mythological kahani ya rahasya chuno jo is list me na ho: {used}.
 
-Rules:
-- Length: Kahani ke hisaab se natural rakho (short story = 5-6 scenes / ~20-25 sec, detailed story = 8-10 scenes / ~40-55 sec).
-- Language: Normal bolchal wali energetic Hinglish (Roman script me, jaise dost ko kahani suna rahe ho). Heavy shuddh Hindi words avoid karo.
-- Expressions: Narration lines me natural expressions aur pauses ke liye "!", "?", aur "..." ka use karo taaki voiceover gripping aur dramatic lage.
-- Pehle scene me strong hook hona chahiye.
-- Aakhiri scene me story ki sikh ya interesting sawaal poochte hue viewers ko comment karne ke liye bolo (e.g., "Aapko kya lagta hai? Comment me batao!").
-- Instagram caption me bhi end me wahi comment-worthy question daalo.
-- Art Style: Story ke mood ke hisaab se INME SE koi 1 unique visual style chuno:
-  1. "Traditional Indian miniature painting, intricate gold leaf details, rich royal colors, museum art feel"
-  2. "Dramatic 2D vector cartoon illustration, bold clean outlines, vibrant glowing divine aura, modern animated reel style"
-  3. "Epic dark comic book graphic novel art, intense shadows, fiery lighting, cinematic Mahabharata vibe"
-  4. "Madhubani & Patachitra inspired folk art, ornate patterns, earthy terracotta and deep blue tones"
-  5. "Raja Ravi Varma inspired classical oil painting, warm divine lighting, realistic expressions, majestic atmosphere"
-  6. "Glowing neon-mythic digital art, cosmic starfields, ethereal blue and golden energy, dramatic contrast"
-- Return STRICT JSON only (no markdown fences):
+Viral Reel Formula (STRICTLY FOLLOW):
+1. Scene 1 (0-3 sec - SCROLL-STOPPER HOOK): Direct shock, sawaal ya bold claim (e.g., "क्या आपको पता है...?", "महाभारत का वो सच जो कोई नहीं बताता!"). Intro bilkul mat do, seedha mudde par aao.
+2. Scene 2-3 (CURIOSITY BUILD): Short punchy lines, suspense badhao — har line agli line dekhne par majboor kare.
+3. Scene 4-5 (TWIST / CLIMAX): Kahani ka sabse shocking mod ya ansuna sach reveal karo.
+4. Last Scene (ENGAGEMENT CTA - MANDATORY): Ek aisa debatable sawaal poochho jis par log comment me behas ya apni rai dein, aur share/save karne ka halka reason do (e.g., "क्या ये फैसला सही था? कमेंट में 'हाँ' या 'ना' लिखो!").
+
+Language & Style Rules:
+- Length: 5-6 tight scenes (total 25-35 sec — trending reels ke liye sweet spot).
+- "narration": Hamesha simple, bolchal wali **Devanagari Hindi** me likho (taaki MadhurNeural voice bilkul crisp Indian accent me bole). Har line chhoti aur energetic ho — "!", "?", "..." ka natural use karo.
+- "overlay": 2-4 words ka bold **Roman Hinglish** text (e.g., "YE SACH HAI?!", "MAHA-TWIST!").
+- "caption": Pehli line strong hook, beech me 2-3 line me suspense, aur end me wahi comment question + "Save karo baad me dekhne ke liye" + 5 trending mythological hashtags.
+- Art Style: INME SE koi 1 clean Indian mythological style chuno (NO horror, NO dark demons):
+  1. "Raja Ravi Varma inspired classical Indian oil painting, warm golden divine lighting, regal serene faces, authentic silk dhoti and ornaments"
+  2. "Traditional Indian Amar Chitra Katha style comic illustration, clean bold outlines, vibrant warm colors, heroic authentic Mahabharata characters"
+  3. "Cinematic realistic Indian epic art, soft sunlight, detailed ancient temple architecture, majestic authentic mythological attire"
+
+Return STRICT JSON only (no markdown fences):
 {{
   "topic": "Short topic name",
-  "art_style": "Exact chosen art style description from the list above",
-  "caption": "Engaging Hinglish Instagram caption ending with a comment question + 5 hashtags",
+  "art_style": "Exact chosen art style from list",
+  "caption": "Viral Hinglish caption ending with comment question + 5 hashtags",
   "scenes": [
     {{
-      "narration": "1-2 short energetic Hinglish lines with ! ? ...",
+      "narration": "1-2 short energetic Devanagari Hindi lines with ! ? ...",
       "overlay": "2-4 word BOLD Hinglish hook",
-      "image_prompt": "Detailed English prompt for dramatic mythological scene (do not repeat art style here)"
+      "image_prompt": "Detailed English prompt describing authentic Indian mythological characters"
     }}
   ]
 }}
@@ -91,10 +93,12 @@ Rules:
 
 
 def download_ai_image(prompt, art_style, out_path):
-    full_prompt = (
-        f"{prompt}, {art_style}, Indian mythological art, "
-        "vertical 9:16 composition, highly detailed, no text, no watermark"
+        full_prompt = (
+        f"{prompt}, {art_style}, authentic Indian Hindu mythology, "
+        "vertical 9:16 composition, dignified faces, accurate traditional attire, "
+        "no horns, no demon features, no grotesque faces, no text, no watermark"
     )
+
     url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell"
     headers = {
         "Authorization": f"Bearer {CF_API_TOKEN}",
