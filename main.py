@@ -1,15 +1,16 @@
+import asyncio
 import base64
 import json
 import os
 import subprocess
 import time
+import edge_tts
 import requests
 from google import genai
 from gtts import gTTS
 
 # Secrets from GitHub Actions
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY", "").strip()
 MAKE_WEBHOOK_URL = os.environ.get("MAKE_WEBHOOK_URL", "").strip()
 CF_ACCOUNT_ID = os.environ.get("CF_ACCOUNT_ID", "").strip()
 CF_API_TOKEN = os.environ.get("CF_API_TOKEN", "").strip()
@@ -35,14 +36,14 @@ def generate_script():
     client = genai.Client(api_key=GEMINI_API_KEY)
     prompt = f"""
 Ek high-energy Indian mythological Instagram Reel script likho.
-Topic koi naya ho jo is list me na ho: {used}.
+Topic koi bilkul NAYA ho jo is list me na ho: {used}.
 
 Rules:
-- Length: Kahani ke hisaab se natural rakho (short story = 5-6 scenes / ~20-25 sec, detailed story = 8-10 scenes / ~40-55 sec). Zabardasti lamba ya chhota mat karo.
-- Language: Normal bolchal wali energetic Hinglish (Roman script me, jaise dost ko kahani suna rahe ho).
-- Heavy shuddh Hindi words avoid karo. Short, punchy sentences likho.
-- Pehle scene me strong hook hona chahiye (jaise: "Arjun ne aisa kya dekha ki unke hosh ud gaye?").
-- Aakhiri (last) scene me story ki sikh ya interesting sawaal poochte hue viewers ko comment karne ke liye bolo (e.g., "Aapko kya lagta hai, kya Arjun ne sahi kiya? Comment me batao!").
+- Length: Kahani ke hisaab se natural rakho (short story = 5-6 scenes / ~20-25 sec, detailed story = 8-10 scenes / ~40-55 sec).
+- Language: Normal bolchal wali energetic Hinglish (Roman script me, jaise dost ko kahani suna rahe ho). Heavy shuddh Hindi words avoid karo.
+- Expressions: Narration lines me natural expressions aur pauses ke liye "!", "?", aur "..." ka use karo taaki voiceover gripping aur dramatic lage.
+- Pehle scene me strong hook hona chahiye.
+- Aakhiri scene me story ki sikh ya interesting sawaal poochte hue viewers ko comment karne ke liye bolo (e.g., "Aapko kya lagta hai? Comment me batao!").
 - Instagram caption me bhi end me wahi comment-worthy question daalo.
 - Art Style: Story ke mood ke hisaab se INME SE koi 1 unique visual style chuno:
   1. "Traditional Indian miniature painting, intricate gold leaf details, rich royal colors, museum art feel"
@@ -58,7 +59,7 @@ Rules:
   "caption": "Engaging Hinglish Instagram caption ending with a comment question + 5 hashtags",
   "scenes": [
     {{
-      "narration": "1-2 short energetic Hinglish lines",
+      "narration": "1-2 short energetic Hinglish lines with ! ? ...",
       "overlay": "2-4 word BOLD Hinglish hook",
       "image_prompt": "Detailed English prompt for dramatic mythological scene (do not repeat art style here)"
     }}
@@ -67,7 +68,6 @@ Rules:
 """
     resp = client.models.generate_content(
         model="gemini-3.5-flash-lite",
-
         contents=prompt,
     )
     text = resp.text.strip()
@@ -91,7 +91,7 @@ def download_ai_image(prompt, art_style, out_path):
     payload = {"prompt": full_prompt, "steps": 4}
 
     last_error = ""
-    for attempt in range(3):
+    for _ in range(3):
         try:
             r = requests.post(url, headers=headers, json=payload, timeout=120)
             if r.status_code == 200:
@@ -110,33 +110,24 @@ def download_ai_image(prompt, art_style, out_path):
 
 
 def generate_voice(text, out_path):
-    if ELEVENLABS_API_KEY:
-        voice_id = "pNInz6obpgDQGcFmaJgB"  # Adam (deep, punchy)
-        url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
-        headers = {
-            "xi-api-key": ELEVENLABS_API_KEY,
-            "Content-Type": "application/json",
-        }
-        payload = {
-            "text": text,
-            "model_id": "eleven_multilingual_v2",
-            "voice_settings": {
-                "stability": 0.40,
-                "similarity_boost": 0.80,
-                "style": 0.60,
-            },
-        }
-        try:
-            r = requests.post(url, headers=headers, json=payload, timeout=60)
-            if r.status_code == 200:
-                with open(out_path, "wb") as f:
-                    f.write(r.content)
-                return
-        except Exception as e:
-            print(f"ElevenLabs failed, using gTTS: {e}")
+    voice = "hi-IN-MadhurNeural"
 
-    tts = gTTS(text=text, lang="hi", slow=False)
-    tts.save(out_path)
+    async def _run():
+        communicate = edge_tts.Communicate(
+            text=text,
+            voice=voice,
+            rate="+14%",     # Fast, gripping Reel pace
+            pitch="-3Hz",    # Crisp & punchy male tone
+        )
+        await communicate.save(out_path)
+
+    try:
+        asyncio.run(_run())
+        return
+    except Exception as e:
+        print(f"edge-tts failed, falling back to gTTS: {e}")
+        tts = gTTS(text=text, lang="hi", slow=False)
+        tts.save(out_path)
 
 
 def get_duration(path):
@@ -150,12 +141,11 @@ def get_duration(path):
 
 
 def build_scene_clip(img_path, audio_path, overlay_text, out_clip, scene_idx):
-    speed = 1.08
     raw_dur = get_duration(audio_path)
-    duration = (raw_dur / speed) + 0.15
+    duration = raw_dur + 0.15
     frames = int(duration * 25) + 5
 
-    # Har scene par alag dynamic camera motion (Keyframing feel)
+    # Har scene par alag dynamic camera motion (Zoom-in / Zoom-out / Pan)
     motions = [
         f"zoompan=z='min(zoom+0.0020,1.22)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=25",
         f"zoompan=z='if(lte(zoom,1.0),1.20,max(1.001,zoom-0.0018))':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=25",
@@ -184,13 +174,13 @@ def build_scene_clip(img_path, audio_path, overlay_text, out_clip, scene_idx):
             "-i", sfx_path,
             "-filter_complex",
             f"[0:v]{vf}[v];"
-            f"[1:a]atempo={speed},equalizer=f=120:width_type=h:width=100:g=4,loudnorm,volume=1.3[vo];"
-            f"[2:a]volume=0.45[sfx];"
-            f"[vo][sfx]amix=inputs=2:duration=first:dropout_transition=0[a]",
+            f"[1:a]volume=1.5[vo];"
+            f"[2:a]volume=0.35[sfx];"
+            f"[vo][sfx]amix=inputs=2:duration=first:normalize=0[a]",
             "-map", "[v]", "-map", "[a]",
             "-t", str(duration),
             "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
-            "-c:a", "aac",
+            "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
             out_clip,
         ]
     else:
@@ -199,10 +189,10 @@ def build_scene_clip(img_path, audio_path, overlay_text, out_clip, scene_idx):
             "-loop", "1", "-i", img_path,
             "-i", audio_path,
             "-vf", vf,
-            "-af", f"atempo={speed},equalizer=f=120:width_type=h:width=100:g=4,loudnorm,volume=1.3",
+            "-af", "volume=1.5",
             "-t", str(duration),
             "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
-            "-c:a", "aac",
+            "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
             out_clip,
         ]
     subprocess.run(cmd, check=True)
@@ -245,9 +235,9 @@ def render_reel(scenes, art_style):
                     "-t", str(total_dur),
                     "-filter_complex",
                     f"[1:a]volume=0.16,afade=t=out:st={fade_start}:d=1.5[bgm];"
-                    "[0:a][bgm]amix=inputs=2:duration=first:dropout_transition=0[a]",
+                    "[0:a][bgm]amix=inputs=2:duration=first:normalize=0[a]",
                     "-map", "0:v:0", "-map", "[a]",
-                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
                     OUT_VIDEO,
                 ],
                 check=True,
