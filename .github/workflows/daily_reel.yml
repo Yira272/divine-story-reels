@@ -35,6 +35,8 @@ jobs:
           MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+
         run: python main.py
 
       - name: Upload video and Trigger Make
