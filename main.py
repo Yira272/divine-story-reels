@@ -35,34 +35,44 @@ def generate_script():
     used = get_used_topics()
     client = genai.Client(api_key=GEMINI_API_KEY)
     prompt = f"""
-Tum ek viral Indian mythology garun puran etc Instagram Reels creator ho. Tumhe aisi trending Reel script likhni hai jiska watch-time 100% ho aur viewers ruk kar comment, share aur save karein.
-Topic koi bilkul NAYA aur intriguing/lesser-known mythological kahani ya rahasya chuno jo is list me na ho: {used}.
+Tum ek viral Indian mythology Instagram Reels creator aur viewer-psychology expert ho.
+Topic koi bilkul NAYA aur lesser-known Indian mythological kahani chuno jo is list me na ho: {used}.
 
-Viral Reel Formula (STRICTLY FOLLOW):
-1. Scene 1 (0-3 sec - SCROLL-STOPPER HOOK): Direct shock, sawaal ya bold claim (e.g., "क्या आपको पता है...?", "महाभारत का वो सच जो कोई नहीं बताता!"). Intro bilkul mat do, seedha mudde par aao.
-2. Scene 2-3 (CURIOSITY BUILD): Short punchy lines, suspense badhao — har line agli line dekhne par majboor kare.
-3. Scene 4-5 (TWIST / CLIMAX): Kahani ka sabse shocking mod ya ansuna sach reveal karo.
-4. Last Scene (ENGAGEMENT CTA - MANDATORY): har baar ek uniqe kuch story ke hisab se
-Language & Style Rules:
-- Length: 5-6 tight scenes (total 25-35 sec — trending reels ke liye sweet spot).
-- "narration": Hamesha simple, bolchal wali **Devanagari Hindi** me likho (taaki MadhurNeural voice bilkul crisp Indian accent me bole). Har line chhoti aur energetic ho — "!", "?", "..." ka natural use karo.
-- "overlay": 2-4 words ka bold **Roman Hinglish** text (e.g., "YE SACH HAI?!", "MAHA-TWIST!").
-- "caption": Pehli line strong hook, beech me 2-3 line me suspense, aur end me wahi comment question + "Save karo baad me dekhne ke liye" + 5 trending mythological hashtags.
-- Art Style: INME SE koi 1 clean Indian mythological style chuno (NO horror, NO dark demons):
-  1. "Raja Ravi Varma inspired classical Indian oil painting, warm golden divine lighting, regal serene faces, authentic silk dhoti and ornaments"
-  2. "Traditional Indian Amar Chitra Katha style comic illustration, clean bold outlines, vibrant warm colors, heroic authentic Mahabharata characters"
-  3. "Cinematic realistic Indian epic art, soft sunlight, detailed ancient temple architecture, majestic authentic mythological attire"
+STRICT CHARACTER MATCH RULE:
+- Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF usi character ka exact naam likho (jaise ["Bhishma"] ya ["Shiva", "Parvati"]).
+- "characters" object me har character ka exact accurate Indian mythological look likho (umar, skin tone, daadhi/baal, tilak, kapdon ka rang, mukut, astra).
+- "image_prompt" me scene ka action likho — koi random character ya monster mat add karo.
+
+VIRAL FORMULA (5-6 scenes, 25-35 sec):
+1. Scene 1: Shock/curiosity hook (zero intro).
+2. Scene 2-3: Suspense / open loop.
+3. Scene 4-5: Twist / reveal.
+4. Last Scene: Debate question ('हाँ' या 'ना' / 'सही' या 'गलत') comment ke liye.
+
+LANGUAGE:
+- "narration": Simple Devanagari Hindi (MadhurNeural voice ke liye).
+- "overlay": 2-4 words bold Roman Hinglish.
+- "caption": Hook + suspense + comment question + 5 hashtags.
+
+ART STYLE (pick 1):
+1. "Trendy modern 2D Indian graphic novel illustration, bold clean ink outlines, rich warm cinematic lighting, stylized expressive faces, vibrant saffron-gold and deep indigo palette"
+2. "Traditional Indian mythological shadow-puppet and Patachitra folk art illustration, flat 2D stylized characters, ornate gold jewelry, deep cosmic sepia-brown sky with scalloped golden clouds"
+3. "Cinematic stylized 2D digital storybook painting, dramatic golden rim-lighting, painterly textures, regal authentic Indian epic costumes"
 
 Return STRICT JSON only (no markdown fences):
 {{
   "topic": "Short topic name",
   "art_style": "Exact chosen art style from list",
+  "characters": {{
+    "CharacterName": "exact accurate visual description (age, skin tone, hair/beard, tilak, attire color, crown, weapon)"
+  }},
   "caption": "Viral Hinglish caption ending with comment question + 5 hashtags",
   "scenes": [
     {{
       "narration": "1-2 short energetic Devanagari Hindi lines with ! ? ...",
       "overlay": "2-4 word BOLD Hinglish hook",
-      "image_prompt": "Detailed English prompt describing authentic Indian mythological characters"
+      "characters_in_scene": ["CharacterName"],
+      "image_prompt": "Only the scene action, pose, expression and background setting"
     }}
   ]
 }}
@@ -82,7 +92,7 @@ Return STRICT JSON only (no markdown fences):
             time.sleep(10)
     if resp is None:
         raise RuntimeError(f"Gemini failed after 4 tries: {last_err}")
-  
+
     text = resp.text.strip()
     if text.startswith("```"):
         text = text.split("```")[1]
@@ -90,14 +100,16 @@ Return STRICT JSON only (no markdown fences):
             text = text[4:]
     return json.loads(text.strip())
 
+
 def download_ai_image(prompt, art_style, out_path):
     full_prompt = (
-        f"{prompt}, {art_style}, authentic 2D Indian Hindu trendy or , "
-        "vertical 9:16 composition, dignified faces, accurate traditional attire, "
+        f"{prompt}, {art_style}, authentic Indian Hindu mythology storytelling illustration, "
+        "accurate traditional Indian costumes, ornaments and iconography, "
+        "clean expressive stylized faces, dramatic golden rim lighting, vertical 9:16 composition, "
+        "high detail, cohesive color grading, no horns, no demonized heroes, no Western fantasy armor, "
+        "no deformed hands, no text, no watermark"
     )
-
     url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell"
-
     headers = {
         "Authorization": f"Bearer {CF_API_TOKEN}",
         "Content-Type": "application/json",
@@ -130,8 +142,8 @@ def generate_voice(text, out_path):
         communicate = edge_tts.Communicate(
             text=text,
             voice=voice,
-            rate="+14%",     # Fast, gripping Reel pace
-            pitch="-3Hz",    # Crisp & punchy male tone
+            rate="+14%",
+            pitch="-3Hz",
         )
         await communicate.save(out_path)
 
@@ -159,7 +171,6 @@ def build_scene_clip(img_path, audio_path, overlay_text, out_clip, scene_idx):
     duration = raw_dur + 0.15
     frames = int(duration * 25) + 5
 
-    # Har scene par alag dynamic camera motion (Zoom-in / Zoom-out / Pan)
     motions = [
         f"zoompan=z='min(zoom+0.0020,1.22)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=25",
         f"zoompan=z='if(lte(zoom,1.0),1.20,max(1.001,zoom-0.0018))':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=25",
@@ -212,7 +223,8 @@ def build_scene_clip(img_path, audio_path, overlay_text, out_clip, scene_idx):
     subprocess.run(cmd, check=True)
 
 
-def render_reel(scenes, art_style):
+def render_reel(scenes, art_style, characters=None):
+    characters = characters or {}
     os.makedirs("temp", exist_ok=True)
     clips = []
 
@@ -222,7 +234,17 @@ def render_reel(scenes, art_style):
         aud_p = f"temp/aud_{i}.mp3"
         clip_p = f"temp/clip_{i}.mp4"
 
-        download_ai_image(sc["image_prompt"], art_style, img_p)
+        char_names = sc.get("characters_in_scene", [])
+        char_details = "; ".join(
+            f"{name}: {characters[name]}" for name in char_names if name in characters
+        )
+        final_prompt = (
+            f"Focus strictly on {char_details}. Scene action: {sc['image_prompt']}"
+            if char_details
+            else sc["image_prompt"]
+        )
+
+        download_ai_image(final_prompt, art_style, img_p)
         generate_voice(sc["narration"], aud_p)
         build_scene_clip(img_p, aud_p, sc["overlay"], clip_p, i)
         clips.append(clip_p)
@@ -267,12 +289,12 @@ def main():
     script = generate_script()
     art_style = script.get(
         "art_style",
-        "Dramatic 2D vector cartoon illustration, bold clean outlines, vibrant glowing divine aura",
+        "Trendy modern 2D Indian graphic novel illustration, bold clean ink outlines, rich warm cinematic lighting, stylized expressive faces, vibrant saffron-gold and deep indigo palette",
     )
     print("Topic:", script["topic"])
     print("Art Style:", art_style)
 
-    render_reel(script["scenes"], art_style)
+    render_reel(script["scenes"], art_style, script.get("characters", {}))
     save_used_topic(script["topic"])
 
     with open("caption.txt", "w", encoding="utf-8") as f:
