@@ -35,15 +35,14 @@ def generate_script():
     used = get_used_topics()
     client = genai.Client(api_key=GEMINI_API_KEY)
     prompt = f"""
-Tum ek viral Indian mythology Instagram Reels creator ho. Tumhe aisi trending Reel script likhni hai jiska watch-time 100% ho aur viewers ruk kar comment, share aur save karein.
+Tum ek viral Indian mythology garun puran etc Instagram Reels creator ho. Tumhe aisi trending Reel script likhni hai jiska watch-time 100% ho aur viewers ruk kar comment, share aur save karein.
 Topic koi bilkul NAYA aur intriguing/lesser-known mythological kahani ya rahasya chuno jo is list me na ho: {used}.
 
 Viral Reel Formula (STRICTLY FOLLOW):
 1. Scene 1 (0-3 sec - SCROLL-STOPPER HOOK): Direct shock, sawaal ya bold claim (e.g., "क्या आपको पता है...?", "महाभारत का वो सच जो कोई नहीं बताता!"). Intro bilkul mat do, seedha mudde par aao.
 2. Scene 2-3 (CURIOSITY BUILD): Short punchy lines, suspense badhao — har line agli line dekhne par majboor kare.
 3. Scene 4-5 (TWIST / CLIMAX): Kahani ka sabse shocking mod ya ansuna sach reveal karo.
-4. Last Scene (ENGAGEMENT CTA - MANDATORY): Ek aisa debatable sawaal poochho jis par log comment me behas ya apni rai dein, aur share/save karne ka halka reason do (e.g., "क्या ये फैसला सही था? कमेंट में 'हाँ' या 'ना' लिखो!").
-
+4. Last Scene (ENGAGEMENT CTA - MANDATORY): har baar ek uniqe kuch story ke hisab se
 Language & Style Rules:
 - Length: 5-6 tight scenes (total 25-35 sec — trending reels ke liye sweet spot).
 - "narration": Hamesha simple, bolchal wali **Devanagari Hindi** me likho (taaki MadhurNeural voice bilkul crisp Indian accent me bole). Har line chhoti aur energetic ho — "!", "?", "..." ka natural use karo.
@@ -93,9 +92,8 @@ Return STRICT JSON only (no markdown fences):
 
 def download_ai_image(prompt, art_style, out_path):
     full_prompt = (
-        f"{prompt}, {art_style}, authentic Indian Hindu mythology, "
+        f"{prompt}, {art_style}, authentic 2D Indian Hindu trendy or , "
         "vertical 9:16 composition, dignified faces, accurate traditional attire, "
-        "no horns, no demon features, no grotesque faces, no text, no watermark"
     )
 
     url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell"
