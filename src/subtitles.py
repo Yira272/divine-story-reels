@@ -37,7 +37,8 @@ def build_ass_subtitles(
 ) -> Path:
     """Create a viral word-by-word karaoke .ass file for Hindi Reels via libass."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    badge = THEMES.get(category, THEMES["cosmic"]).badge_label
+    theme = THEMES.get(category, THEMES["cosmic"])
+    badge = theme.badge_label
 
     header = f"""[Script Info]
 Title: {title}
@@ -50,9 +51,9 @@ PlayResY: {height}
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: ReelMain,{font_name},76,&H00FFFFFF,&H0038D8FF,&H00080614,&H99000000,-1,0,0,0,100,100,0,0,1,7,4,2,72,72,390,1
-Style: ReelHook,{font_name},52,&H00FFFFFF,&H0038D8FF,&H00120822,&HBB000000,-1,0,0,0,100,100,0,0,1,5,3,8,66,66,185,1
-Style: ReelBadge,{font_name},34,&H004CD8FF,&H00FFFFFF,&H000A0618,&HCC000000,-1,0,0,0,100,100,4,0,3,10,0,8,60,60,115,1
+Style: ReelMain,{font_name},76,&H00FFFFFF,{theme.karaoke_bgr},&H00080614,&H99000000,-1,0,0,0,100,100,0,0,1,7,4,2,72,72,390,1
+Style: ReelHook,{font_name},52,&H00FFFFFF,{theme.karaoke_bgr},&H00120822,&HBB000000,-1,0,0,0,100,100,0,0,1,5,3,8,66,66,185,1
+Style: ReelBadge,{font_name},34,{theme.badge_bgr},&H00FFFFFF,&H000A0618,&HCC000000,-1,0,0,0,100,100,4,0,3,10,0,8,60,60,115,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -96,7 +97,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     cw = _clean(raw_w)
                     if j == local_i:
                         rendered_parts.append(
-                            f"{{\\c&H003BD8FF&\\fscx114\\fscy114\\t(0,110,\\fscx106\\fscy106)}}{cw}{{\\rReelMain}}"
+                            f"{{\\c{theme.karaoke_bgr}\\fscx115\\fscy115\\t(0,110,\\fscx106\\fscy106)}}{cw}{{\\rReelMain}}"
                         )
                     else:
                         rendered_parts.append(cw)

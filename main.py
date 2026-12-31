@@ -192,6 +192,8 @@ Return STRICT JSON only (no markdown fences):
 {{
   "topic": "Short unique English topic name (for used_topics.txt)",
   "title": "Short catchy Devanagari Hindi title",
+  "animation_style": "One of: cosmic_nebula, sacred_fire, mystic_horror, divine_radiance",
+  "sound_mood": "One of: cosmic_synth, epic_war, dark_mystery, divine_devotional",
   "art_style": "Exact chosen art style from list",
   "characters": {{
     "CharacterName": "exact accurate visual description"
@@ -309,16 +311,16 @@ def generate_voice(text: str, out_path: Path) -> None:
     gTTS(text=text, lang="hi", slow=False).save(str(out_path))
 
 
-def _mix_scene_audio(voice_path: Path, out_audio: Path, duration: float, scene_idx: int) -> None:
-    """Layer existing repo assets/boom.mp3 (scene 0) or assets/whoosh.mp3 (transitions) under voice."""
+def _mix_scene_audio(voice_path: Path, out_audio: Path, duration: float, scene_idx: int, sound_mood: str) -> None:
+    """Keep narration crisp; optionally layer subtle boom/whoosh accents on epic_war stories."""
     sfx_path = Path("assets/boom.mp3" if scene_idx == 0 else "assets/whoosh.mp3")
-    if sfx_path.exists():
+    if sound_mood == "epic_war" and sfx_path.exists():
         cmd = [
             "ffmpeg", "-y",
             "-i", str(voice_path),
             "-i", str(sfx_path),
             "-filter_complex",
-            "[0:a]volume=1.45,apad[vo];[1:a]volume=0.35[sfx];[vo][sfx]amix=inputs=2:duration=first:normalize=0[a]",
+            "[0:a]volume=1.45,apad[vo];[1:a]volume=0.20[sfx];[vo][sfx]amix=inputs=2:duration=first:normalize=0[a]",
             "-map", "[a]",
             "-t", f"{duration:.3f}",
             "-c:a", "libmp3lame", "-q:a", "2", "-ar", "44100", "-ac", "2",
@@ -336,29 +338,12 @@ def _mix_scene_audio(voice_path: Path, out_audio: Path, duration: float, scene_i
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def _synth_ambient_drone(out_path: Path, duration: float) -> Path:
-    fade_out_start = max(0.0, duration - 1.8)
-    expr = (
-        "0.22*sin(2*PI*110*t)*(0.82+0.18*sin(2*PI*0.18*t))"
-        "+0.15*sin(2*PI*164.81*t)*(0.78+0.22*sin(2*PI*0.13*t))"
-        "+0.09*sin(2*PI*220*t)*(0.80+0.20*cos(2*PI*0.21*t))"
-    )
-    subprocess.run(
-        [
-            "ffmpeg", "-y", "-f", "lavfi",
-            "-i", f"aevalsrc='{expr}':s=44100:d={duration:.2f}",
-            "-af", f"lowpass=f=1200,afade=t=in:st=0:d=1.0,afade=t=out:st={fade_out_start:.2f}:d=1.8",
-            "-c:a", "libmp3lame", "-q:a", "4", str(out_path),
-        ],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    return out_path
-
-
 def render_reel(category: str, script: dict) -> None:
     scenes = script["scenes"]
+    animation_style = pick_animation_style(category, script.get("animation_style", ""))
+    sound_mood = pick_sound_mood(category, script.get("sound_mood", ""))
+    print(f"  [style] animation_style={animation_style} | sound_mood={sound_mood}")
+
     art_style = script.get(
         "art_style",
         "Trendy modern 2D Indian graphic novel illustration, bold clean ink outlines, rich warm cinematic lighting, vibrant saffron-gold and deep indigo palette",
@@ -384,7 +369,7 @@ def render_reel(category: str, script: dict) -> None:
 
         generate_voice(sc["narration"], voice_p)
         dur = get_duration(voice_p) + 0.18
-        _mix_scene_audio(voice_p, mixed_p, dur, i)
+        _mix_scene_audio(voice_p, mixed_p, dur, i, sound_mood)
 
         raw_audios.append(SceneAudio(index=i, audio_path=mixed_p, duration=dur, text=sc["narration"]))
         mixed_audio_paths.append(mixed_p)
@@ -407,15 +392,16 @@ def render_reel(category: str, script: dict) -> None:
 
     total_duration = sum(sa.duration for sa in raw_audios)
 
-    # 2. Render 2.5D Live-VFX animated clips (rotating aura, god-rays, embers, flare transitions, progress bar)
+    # 2. Render trendy story-matched 2.5D Live-VFX animated clips
     clip_paths: list[Path] = []
+    scene_starts: list[float] = []
     cursor = 0.0
     for i, (sc, img_p, is_proc, sa) in enumerate(zip(scenes, image_paths, is_procedural_flags, raw_audios)):
         clip_p = temp_dir / f"clip_{i:02d}.mp4"
         motion = sc.get("motion", valid_motions[i % len(valid_motions)])
         if motion not in valid_motions:
             motion = valid_motions[i % len(valid_motions)]
-        print(f"  [vfx] Rendering animated scene {i + 1}/{len(scenes)} ({sa.duration:.1f}s, motion={motion})...")
+        print(f"  [vfx] Rendering {animation_style} scene {i + 1}/{len(scenes)} ({sa.duration:.1f}s, motion={motion})...")
         render_animated_scene_clip(
             image_path=img_p,
             is_procedural=is_proc,
@@ -425,15 +411,17 @@ def render_reel(category: str, script: dict) -> None:
             start_offset=cursor,
             total_duration=total_duration,
             out_clip=clip_p,
+            animation_style=animation_style,
             width=VIDEO_WIDTH,
             height=VIDEO_HEIGHT,
             fps=VIDEO_FPS,
             seed=211 + i * 43,
         )
         clip_paths.append(clip_p)
+        scene_starts.append(cursor)
         cursor += sa.duration
 
-    # 3. Concat animated clips and mixed narration+SFX audio
+    # 3. Concat animated clips and narration audio
     v_list = temp_dir / "video_list.txt"
     v_list.write_text("\n".join(f"file '{p.resolve()}'" for p in clip_paths) + "\n", encoding="utf-8")
     merged_video = temp_dir / "merged_video.mp4"
@@ -450,8 +438,8 @@ def render_reel(category: str, script: dict) -> None:
         check=True,
     )
 
-    # 4. Build word-by-word karaoke ASS Hindi captions
-    ass_path = build_ass_subtitles(
+    # 4. Build mood-matched word-by-word karaoke ASS Hindi captions
+    build_ass_subtitles(
         scene_audios=raw_audios,
         out_path=temp_dir / "captions.ass",
         font_name=SUBTITLE_FONT,
@@ -461,24 +449,27 @@ def render_reel(category: str, script: dict) -> None:
         height=VIDEO_HEIGHT,
     )
 
-    # 5. Mix existing assets/bgm.mp3 (or synthesized cosmic drone) + burn-in karaoke ASS -> output.mp4
-    bgm_file = Path("assets/bgm.mp3")
-    if not bgm_file.exists():
-        bgm_file = _synth_ambient_drone(temp_dir / "ambient_drone.mp3", total_duration)
+    # 5. Synthesize unique story-matched stereo music & transition SFX bed
+    story_bgm = generate_story_soundtrack(
+        mood=sound_mood,
+        total_duration=total_duration,
+        scene_starts=scene_starts,
+        out_mp3=temp_dir / "story_soundtrack.mp3",
+        seed=int(time.time()) % 9973,
+    )
 
-    fade_start = max(0.0, total_duration - 1.5)
     filter_complex = (
-        f"[0:v]ass=captions.ass[vout];"
-        f"[2:a]volume=0.16,afade=t=out:st={fade_start:.2f}:d=1.5,apad[bgm];"
-        f"[1:a]volume=1.0[vo];"
-        f"[vo][bgm]amix=inputs=2:duration=first:normalize=0[aout]"
+        "[0:v]ass=captions.ass[vout];"
+        "[2:a]volume=0.30,apad[bgm];"
+        "[1:a]volume=1.0[vo];"
+        "[vo][bgm]amix=inputs=2:duration=first:normalize=0[aout]"
     )
     subprocess.run(
         [
             "ffmpeg", "-y",
             "-i", str(merged_video.resolve()),
             "-i", str(merged_audio.resolve()),
-            "-stream_loop", "-1", "-i", str(bgm_file.resolve()),
+            "-i", str(story_bgm.resolve()),
             "-filter_complex", filter_complex,
             "-map", "[vout]", "-map", "[aout]",
             "-c:v", "libx264", "-profile:v", "high", "-level", "4.1",
@@ -490,7 +481,7 @@ def render_reel(category: str, script: dict) -> None:
         cwd=str(temp_dir),
         check=True,
     )
-    print(f"[done] Animated Reel saved to {OUT_VIDEO} ({total_duration:.1f}s)")
+    print(f"[done] Animated Reel ({animation_style} / {sound_mood}) saved to {OUT_VIDEO} ({total_duration:.1f}s)")
 
 
 def main() -> None:

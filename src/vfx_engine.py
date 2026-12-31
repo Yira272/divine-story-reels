@@ -1,12 +1,10 @@
-"""2.5D Live-VFX animation engine for cosmic & Hindu mythology 9:16 Reels.
+"""Trendy 2.5D Live-VFX animation engine with 4 distinct story-matched styles.
 
-Renders true animated layers per frame (no flat Ken Burns slideshow):
-- Organic drifting/zooming camera with smooth easing & scene-entry impact punch
-- Counter-rotating glowing sacred mandala / cosmic chakra geometry (with soft bloom)
-- Sweeping volumetric god-rays & pulsing divine core aura
-- Multi-layer drifting stars, rising fire embers, golden stardust & bokeh orbs
-- Category-tailored color palettes (cosmic, gods, garud_puran, ramayan, mahabharat, vikram_betal)
-- Scene-transition golden light flare & live animated retention progress bar
+Each video uses a unique visual signature tailored to the story mood:
+- cosmic_nebula (cosmic): Cyan-gold aurora rays, diagonal shooting stars, orbiting shimmer & smooth float camera
+- sacred_fire (ramayan/mahabharat): Fiery amber-gold sparks surging diagonally, expanding shockwave ring, flame flicker & energetic punch camera
+- mystic_horror (garud_puran/vikram_betal): Drifting crimson/teal mist bands, atmospheric lightning pulses, eerie floating ash motes & tense creep camera
+- divine_radiance (gods): Warm golden-violet light-leak sweeps, diamond radiance flares, rising golden lotus dust & majestic upward pan
 """
 
 from __future__ import annotations
@@ -29,62 +27,91 @@ class Theme:
     gold: tuple[int, int, int]
     ember: tuple[int, int, int]
     badge_label: str
+    default_style: str
+    # ASS BGR hex for active karaoke word highlight (&H00BBGGRR&)
+    karaoke_bgr: str
+    badge_bgr: str
 
 
 THEMES: dict[str, Theme] = {
     "cosmic": Theme(
         dark=(6, 8, 28),
-        mid=(42, 20, 92),
-        accent=(56, 178, 255),
-        gold=(255, 204, 86),
-        ember=(120, 210, 255),
+        mid=(36, 22, 92),
+        accent=(56, 200, 255),
+        gold=(125, 225, 255),
+        ember=(180, 236, 255),
         badge_label="BRAHMAND RAHASYA",
+        default_style="cosmic_nebula",
+        karaoke_bgr="&H00FFE659&",
+        badge_bgr="&H00FFE066&",
     ),
     "gods": Theme(
-        dark=(12, 8, 30),
-        mid=(96, 32, 24),
-        accent=(255, 136, 44),
-        gold=(255, 214, 92),
-        ember=(255, 164, 62),
+        dark=(14, 8, 30),
+        mid=(96, 36, 56),
+        accent=(255, 168, 56),
+        gold=(255, 220, 96),
+        ember=(255, 190, 92),
         badge_label="DIVINE LEGENDS",
+        default_style="divine_radiance",
+        karaoke_bgr="&H0054DDFF&",
+        badge_bgr="&H006CE2FF&",
     ),
     "garud_puran": Theme(
-        dark=(10, 4, 18),
-        mid=(92, 16, 34),
-        accent=(230, 82, 34),
-        gold=(255, 188, 72),
-        ember=(255, 118, 42),
+        dark=(10, 4, 16),
+        mid=(86, 14, 30),
+        accent=(235, 76, 42),
+        gold=(255, 182, 68),
+        ember=(255, 114, 48),
         badge_label="GARUD PURAN",
+        default_style="mystic_horror",
+        karaoke_bgr="&H0048A6FF&",
+        badge_bgr="&H00529EFF&",
     ),
     "ramayan": Theme(
-        dark=(16, 8, 20),
-        mid=(124, 46, 16),
-        accent=(255, 148, 32),
-        gold=(255, 218, 96),
-        ember=(255, 170, 58),
+        dark=(16, 8, 18),
+        mid=(124, 44, 16),
+        accent=(255, 142, 32),
+        gold=(255, 218, 92),
+        ember=(255, 160, 46),
         badge_label="RAMAYAN",
+        default_style="sacred_fire",
+        karaoke_bgr="&H0038D8FF&",
+        badge_bgr="&H004CD8FF&",
     ),
     "mahabharat": Theme(
-        dark=(8, 10, 26),
-        mid=(104, 24, 30),
-        accent=(240, 108, 36),
-        gold=(255, 200, 74),
-        ember=(255, 132, 48),
+        dark=(10, 8, 22),
+        mid=(112, 24, 24),
+        accent=(255, 110, 28),
+        gold=(255, 200, 68),
+        ember=(255, 128, 36),
         badge_label="MAHABHARAT",
+        default_style="sacred_fire",
+        karaoke_bgr="&H0035C8FF&",
+        badge_bgr="&H0045CCFF&",
     ),
     "vikram_betal": Theme(
-        dark=(5, 10, 22),
-        mid=(20, 56, 84),
-        accent=(92, 216, 204),
-        gold=(248, 206, 104),
-        ember=(146, 232, 214),
+        dark=(4, 10, 20),
+        mid=(18, 56, 78),
+        accent=(78, 218, 202),
+        gold=(242, 206, 112),
+        ember=(132, 236, 218),
         badge_label="VIKRAM BETAL",
+        default_style="mystic_horror",
+        karaoke_bgr="&H00D4F25A&",
+        badge_bgr="&H00D8F070&",
     ),
 }
 
+VALID_STYLES = {"cosmic_nebula", "sacred_fire", "mystic_horror", "divine_radiance"}
+
+
+def pick_animation_style(category: str, requested: str = "") -> str:
+    if requested and requested.strip().lower() in VALID_STYLES:
+        return requested.strip().lower()
+    return THEMES.get(category, THEMES["cosmic"]).default_style
+
 
 def _make_glow_sprite(radius: int, color: tuple[int, int, int], core_alpha: int = 255) -> np.ndarray:
-    """Create a soft radial glowing particle sprite as float32 RGBA (0..1 alpha)."""
     size = radius * 2 + 1
     yy, xx = np.mgrid[0:size, 0:size] - radius
     dist = np.sqrt(xx * xx + yy * yy) / max(1.0, float(radius))
@@ -93,7 +120,6 @@ def _make_glow_sprite(radius: int, color: tuple[int, int, int], core_alpha: int 
     core = np.clip(1.0 - dist * 2.4, 0.0, 1.0)
     rgb = np.zeros((size, size, 3), dtype=np.float32)
     for c in range(3):
-        # Hot white core blending into tinted outer glow
         rgb[:, :, c] = np.clip(color[c] * (1.0 - 0.65 * core) + 255.0 * (0.65 * core), 0, 255)
     out = np.zeros((size, size, 4), dtype=np.float32)
     out[:, :, :3] = rgb
@@ -102,38 +128,32 @@ def _make_glow_sprite(radius: int, color: tuple[int, int, int], core_alpha: int 
 
 
 def _blend_sprite(canvas: np.ndarray, sprite: np.ndarray, cx: float, cy: float, opacity: float) -> None:
-    """Additive-screen glow blend of a small RGBA sprite onto uint8/float32 RGB canvas."""
     if opacity <= 0.01:
         return
     h, w = canvas.shape[:2]
     sh, sw = sprite.shape[:2]
     x0 = int(round(cx - sw / 2))
     y0 = int(round(cy - sh / 2))
-    x1 = x0 + sw
-    y1 = y0 + sh
+    x1, y1 = x0 + sw, y0 + sh
     if x1 <= 0 or y1 <= 0 or x0 >= w or y0 >= h:
         return
     cx0, cy0 = max(0, x0), max(0, y0)
     cx1, cy1 = min(w, x1), min(h, y1)
     sx0, sy0 = cx0 - x0, cy0 - y0
     sx1, sy1 = sx0 + (cx1 - cx0), sy0 + (cy1 - cy0)
-
-    a = (sprite[sy0:sy1, sx0:sx1, 3:4] * opacity)
+    a = sprite[sy0:sy1, sx0:sx1, 3:4] * opacity
     s_rgb = sprite[sy0:sy1, sx0:sx1, :3]
     dst = canvas[cy0:cy1, cx0:cx1]
-    # Additive glow clamped cleanly for fiery/cosmic luminance
     np.clip(dst + s_rgb * a, 0.0, 255.0, out=dst)
 
 
 def _blend_rgba_patch(canvas: np.ndarray, patch_rgba: Image.Image, cx: int, cy: int, opacity: float) -> None:
-    """Screen/additive composite a Pillow RGBA layer centered at (cx, cy)."""
     if opacity <= 0.01:
         return
     arr = np.asarray(patch_rgba, dtype=np.float32)
     h, w = canvas.shape[:2]
     ph, pw = arr.shape[:2]
-    x0 = cx - pw // 2
-    y0 = cy - ph // 2
+    x0, y0 = cx - pw // 2, cy - ph // 2
     x1, y1 = x0 + pw, y0 + ph
     if x1 <= 0 or y1 <= 0 or x0 >= w or y0 >= h:
         return
@@ -141,7 +161,6 @@ def _blend_rgba_patch(canvas: np.ndarray, patch_rgba: Image.Image, cx: int, cy: 
     cx1, cy1 = min(w, x1), min(h, y1)
     px0, py0 = cx0 - x0, cy0 - y0
     px1, py1 = px0 + (cx1 - cx0), py0 + (cy1 - cy0)
-
     a = (arr[py0:py1, px0:px1, 3:4] / 255.0) * opacity
     s_rgb = arr[py0:py1, px0:px1, :3]
     dst = canvas[cy0:cy1, cx0:cx1]
@@ -149,127 +168,106 @@ def _blend_rgba_patch(canvas: np.ndarray, patch_rgba: Image.Image, cx: int, cy: 
 
 
 def _create_mandala_ring(size: int, gold: tuple[int, int, int], accent: tuple[int, int, int], outer: bool) -> Image.Image:
-    """Pre-render a crisp glowing sacred geometry / chakra ring (rotatable)."""
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(img, "RGBA")
     c = size // 2
     if outer:
-        radii = [(int(size * 0.44), 3, 210), (int(size * 0.39), 2, 165), (int(size * 0.34), 4, 235)]
-        for r, w_px, a in radii:
+        for r, w_px, a in [(int(size * 0.44), 3, 210), (int(size * 0.39), 2, 165), (int(size * 0.34), 4, 235)]:
             d.ellipse((c - r, c - r, c + r, c + r), outline=(*gold, a), width=w_px)
         petals = 16
-        r_in = size * 0.34
-        r_mid = size * 0.415
-        r_out = size * 0.475
+        r_in, r_mid, r_out = size * 0.34, size * 0.415, size * 0.475
         for i in range(petals):
             ang = (2 * math.pi * i) / petals
             ang_l = ang - math.pi / (petals * 1.4)
             ang_r = ang + math.pi / (petals * 1.4)
-            pts = [
-                (c + math.cos(ang_l) * r_in, c + math.sin(ang_l) * r_in),
-                (c + math.cos(ang) * r_out, c + math.sin(ang) * r_out),
-                (c + math.cos(ang_r) * r_in, c + math.sin(ang_r) * r_in),
-            ]
-            d.polygon(pts, outline=(*gold, 195), width=2)
-            # Orbiting star beads on outer ring
+            d.polygon(
+                [
+                    (c + math.cos(ang_l) * r_in, c + math.sin(ang_l) * r_in),
+                    (c + math.cos(ang) * r_out, c + math.sin(ang) * r_out),
+                    (c + math.cos(ang_r) * r_in, c + math.sin(ang_r) * r_in),
+                ],
+                outline=(*gold, 195),
+                width=2,
+            )
             bx = c + math.cos(ang + math.pi / petals) * r_mid
             by = c + math.sin(ang + math.pi / petals) * r_mid
-            br = 6 if i % 2 == 0 else 4
+            br = 5 if i % 2 == 0 else 3
             d.ellipse((bx - br, by - br, bx + br, by + br), fill=(*accent, 230))
     else:
-        # Inner counter-rotating Sri-inspired star polygon & lotus ring
         r_ring = int(size * 0.28)
         d.ellipse((c - r_ring, c - r_ring, c + r_ring, c + r_ring), outline=(*gold, 225), width=3)
         for offset in (0.0, math.pi / 6.0):
-            pts = []
-            for k in range(3):
-                ang = offset + (2 * math.pi * k) / 3.0
-                pts.append((c + math.cos(ang) * size * 0.27, c + math.sin(ang) * size * 0.27))
-            d.polygon(pts, outline=(*gold, 235), width=3)
-        # Inner sacred octagon + glowing nodes
+            d.polygon(
+                [(c + math.cos(offset + (2 * math.pi * k) / 3.0) * size * 0.27,
+                  c + math.sin(offset + (2 * math.pi * k) / 3.0) * size * 0.27) for k in range(3)],
+                outline=(*gold, 235),
+                width=3,
+            )
         r_small = int(size * 0.16)
         d.ellipse((c - r_small, c - r_small, c + r_small, c + r_small), outline=(*accent, 220), width=3)
-        for k in range(12):
-            ang = (2 * math.pi * k) / 12.0
-            x1, y1 = c + math.cos(ang) * r_small, c + math.sin(ang) * r_small
-            x2, y2 = c + math.cos(ang) * (r_ring * 0.96), c + math.sin(ang) * (r_ring * 0.96)
-            d.line([(x1, y1), (x2, y2)], fill=(*gold, 175), width=2)
-
-    glow = img.filter(ImageFilter.GaussianBlur(radius=9))
-    combined = Image.alpha_composite(glow, img)
-    return combined
+    return Image.alpha_composite(img.filter(ImageFilter.GaussianBlur(radius=7)), img)
 
 
 def _create_god_rays(size: int, gold: tuple[int, int, int], accent: tuple[int, int, int]) -> Image.Image:
-    """Pre-render soft radial volumetric god-ray light beams."""
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(img, "RGBA")
     c = size // 2
-    num_rays = 14
-    for i in range(num_rays):
-        ang = (2 * math.pi * i) / num_rays
-        half = math.radians(4.5 if i % 2 == 0 else 2.8)
+    for i in range(14):
+        ang = (2 * math.pi * i) / 14
+        half = math.radians(4.8 if i % 2 == 0 else 2.6)
         col = (*gold, 42) if i % 2 == 0 else (*accent, 28)
         r = size * 0.56
-        pts = [
-            (c, c),
-            (c + math.cos(ang - half) * r, c + math.sin(ang - half) * r),
-            (c + math.cos(ang + half) * r, c + math.sin(ang + half) * r),
-        ]
-        d.polygon(pts, fill=col)
-    return img.filter(ImageFilter.GaussianBlur(radius=22))
+        d.polygon(
+            [(c, c), (c + math.cos(ang - half) * r, c + math.sin(ang - half) * r), (c + math.cos(ang + half) * r, c + math.sin(ang + half) * r)],
+            fill=col,
+        )
+    return img.filter(ImageFilter.GaussianBlur(radius=20))
 
 
 def _create_core_orb(size: int, gold: tuple[int, int, int], accent: tuple[int, int, int]) -> Image.Image:
-    """Pre-render glowing celestial sun/aura core."""
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(img, "RGBA")
     c = size // 2
-    layers = [
-        (size * 0.44, (*accent, 42)),
-        (size * 0.30, (*gold, 78)),
-        (size * 0.17, (*gold, 145)),
-        (size * 0.085, (255, 250, 224, 235)),
-    ]
-    for r, col in layers:
+    for r, col in [(size * 0.44, (*accent, 42)), (size * 0.30, (*gold, 78)), (size * 0.17, (*gold, 145)), (size * 0.085, (255, 250, 224, 235))]:
         d.ellipse((c - r, c - r, c + r, c + r), fill=col)
-    return img.filter(ImageFilter.GaussianBlur(radius=18))
+    return img.filter(ImageFilter.GaussianBlur(radius=16))
 
 
-def _create_vignette_mask(width: int, height: int) -> np.ndarray:
-    """Return float32 multiplier (H, W, 1) darkening top/bottom for crisp caption contrast."""
+def _create_mist_band(width: int, height: int, tint: tuple[int, int, int], seed: int) -> np.ndarray:
+    """Create a soft seamless horizontal mist/fog band for mystic_horror."""
+    rng = random.Random(seed)
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for _ in range(14):
+        cx = rng.randint(0, width)
+        cy = rng.randint(int(height * 0.25), int(height * 0.85))
+        rx = rng.randint(80, 190)
+        ry = rng.randint(24, 60)
+        d.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=(tint[0], tint[1], tint[2], rng.randint(24, 48)))
+    img = img.filter(ImageFilter.GaussianBlur(radius=30))
+    return np.asarray(img, dtype=np.float32)
+
+
+def _create_vignette_mask(width: int, height: int, extra_dark: bool = False) -> np.ndarray:
     yy = np.linspace(0.0, 1.0, height, dtype=np.float32)[:, None]
-    # Soft top shade + deeper lower third shade where karaoke subtitles sit
-    top = np.clip((0.18 - yy) / 0.18, 0.0, 1.0) ** 1.5 * 0.42
-    bot = np.clip((yy - 0.52) / 0.48, 0.0, 1.0) ** 1.35 * 0.72
+    top = np.clip((0.18 - yy) / 0.18, 0.0, 1.0) ** 1.5 * (0.48 if extra_dark else 0.40)
+    bot = np.clip((yy - 0.52) / 0.48, 0.0, 1.0) ** 1.35 * (0.76 if extra_dark else 0.68)
     xx = np.linspace(-1.0, 1.0, width, dtype=np.float32)[None, :]
-    radial = np.clip((np.abs(xx) - 0.45) / 0.55, 0.0, 1.0) ** 1.6 * 0.25
-    shade = np.clip(1.0 - np.maximum(top, bot) - radial, 0.22, 1.0)
-    return shade[:, :, None]
+    radial = np.clip((np.abs(xx) - 0.42) / 0.58, 0.0, 1.0) ** 1.55 * (0.34 if extra_dark else 0.22)
+    return np.clip(1.0 - np.maximum(top, bot) - radial, 0.18, 1.0)[:, :, None]
 
 
 def _create_rich_backdrop(
-    base_image_path: Path | None,
-    width: int,
-    height: int,
-    theme: Theme,
-    seed: int,
-    is_procedural: bool,
+    base_image_path: Path | None, width: int, height: int, theme: Theme, seed: int, is_procedural: bool
 ) -> np.ndarray:
-    """Create slightly oversampled backdrop (1.16x) for smooth organic parallax drift."""
-    ov_w = int(width * 1.16)
-    ov_h = int(height * 1.16)
-
+    ov_w, ov_h = int(width * 1.16), int(height * 1.16)
     if base_image_path and base_image_path.exists() and not is_procedural:
         img = Image.open(base_image_path).convert("RGB")
-        # Aspect-fill resize to oversampled canvas
         scale = max(ov_w / img.width, ov_h / img.height)
         nw, nh = int(round(img.width * scale)), int(round(img.height * scale))
         img = img.resize((nw, nh), Image.Resampling.LANCZOS)
-        left = (nw - ov_w) // 2
-        top = (nh - ov_h) // 2
-        img = img.crop((left, top, left + ov_w, top + ov_h))
-        return np.asarray(img, dtype=np.float32)
+        left, top = (nw - ov_w) // 2, (nh - ov_h) // 2
+        return np.asarray(img.crop((left, top, left + ov_w, top + ov_h)), dtype=np.float32)
 
     rng = random.Random(seed)
     yy = np.linspace(0.0, 1.0, ov_h, dtype=np.float32)[:, None]
@@ -281,68 +279,108 @@ def _create_rich_backdrop(
     img = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
     neb = Image.new("RGBA", (ov_w, ov_h), (0, 0, 0, 0))
     nd = ImageDraw.Draw(neb)
-    cx = ov_w // 2 + rng.randint(-150, 150)
-    cy = int(ov_h * 0.39) + rng.randint(-120, 120)
+    cx, cy = ov_w // 2 + rng.randint(-120, 120), int(ov_h * 0.39) + rng.randint(-80, 80)
     for _ in range(5):
-        ox = cx + rng.randint(-280, 280)
-        oy = cy + rng.randint(-220, 280)
-        rx = rng.randint(240, 480)
-        ry = rng.randint(200, 460)
+        ox, oy = cx + rng.randint(-200, 200), cy + rng.randint(-160, 200)
+        rx, ry = rng.randint(150, 320), rng.randint(130, 280)
         col = rng.choice([theme.mid, theme.accent, theme.gold])
         nd.ellipse((ox - rx, oy - ry, ox + rx, oy + ry), fill=(col[0], col[1], col[2], rng.randint(36, 72)))
-    neb = neb.filter(ImageFilter.GaussianBlur(radius=95))
-    img = Image.alpha_composite(img, neb)
+    img = Image.alpha_composite(img, neb.filter(ImageFilter.GaussianBlur(radius=65)))
 
-    # Distant static star layer baked into backdrop
     sd = ImageDraw.Draw(img, "RGBA")
-    for _ in range(380):
-        x = rng.randint(0, ov_w - 1)
-        y = rng.randint(0, ov_h - 1)
-        r = rng.choice([1, 1, 1, 2, 2])
-        a = rng.randint(75, 220)
-        sd.ellipse((x - r, y - r, x + r, y + r), fill=(255, 248, 225, a))
-
-    # Mystical temple / mountain horizon silhouette in lower portion for depth
-    sil = Image.new("RGBA", (ov_w, ov_h), (0, 0, 0, 0))
-    sild = ImageDraw.Draw(sil)
-    base_y = int(ov_h * 0.78)
-    pts = [(0, ov_h)]
-    steps = 16
-    for i in range(steps + 1):
-        px = int((ov_w * i) / steps)
-        # Central valley dipping slightly around hero aura, rising on flanks
-        edge_bias = abs((i / steps) - 0.5) * 2.0
-        py = base_y - int(edge_bias * rng.randint(90, 210)) + rng.randint(-45, 35)
-        pts.append((px, py))
-    pts.append((ov_w, ov_h))
-    sild.polygon(pts, fill=(theme.dark[0] // 2, theme.dark[1] // 2, theme.dark[2] // 2, 220))
-    # Subtle golden rim glow along horizon
-    sild.line(pts[1:-1], fill=(*theme.gold, 55), width=3)
-    sil = sil.filter(ImageFilter.GaussianBlur(radius=2))
-    img = Image.alpha_composite(img, sil)
-
+    for _ in range(280):
+        x, y = rng.randint(0, ov_w - 1), rng.randint(0, ov_h - 1)
+        r = rng.choice([1, 1, 2])
+        sd.ellipse((x - r, y - r, x + r, y + r), fill=(255, 248, 225, rng.randint(75, 225)))
     return np.asarray(img.convert("RGB"), dtype=np.float32)
 
 
-def _init_particles(count: int, width: int, height: int, seed: int) -> list[dict]:
+def _init_particles(count: int, width: int, height: int, seed: int, style: str) -> list[dict]:
     rng = random.Random(seed)
     particles: list[dict] = []
     for _ in range(count):
-        kind = rng.choices(["star", "ember", "gold_dust", "bokeh"], weights=[0.30, 0.32, 0.28, 0.10])[0]
+        if style == "sacred_fire":
+            kind = rng.choices(["ember", "gold_dust", "bokeh"], weights=[0.55, 0.35, 0.10])[0]
+            vy = rng.uniform(-160, -55)
+            vx_drift = rng.uniform(18, 52)
+        elif style == "mystic_horror":
+            kind = rng.choices(["star", "ember", "bokeh"], weights=[0.42, 0.38, 0.20])[0]
+            vy = rng.uniform(-34, -8)
+            vx_drift = rng.uniform(-18, 18)
+        elif style == "divine_radiance":
+            kind = rng.choices(["gold_dust", "star", "bokeh"], weights=[0.48, 0.32, 0.20])[0]
+            vy = rng.uniform(-75, -20)
+            vx_drift = rng.uniform(-10, 10)
+        else:  # cosmic_nebula
+            kind = rng.choices(["star", "gold_dust", "bokeh"], weights=[0.52, 0.36, 0.12])[0]
+            vy = rng.uniform(-45, -10)
+            vx_drift = rng.uniform(6, 26)
         particles.append(
             {
                 "kind": kind,
                 "x": rng.uniform(0, width),
                 "y": rng.uniform(0, height),
-                "vy": rng.uniform(-110, -28) if kind in {"ember", "gold_dust"} else rng.uniform(-22, -6),
-                "vx_amp": rng.uniform(12, 48),
-                "freq": rng.uniform(0.7, 2.4),
+                "vy": vy,
+                "vx_drift": vx_drift,
+                "vx_amp": rng.uniform(8, 28),
+                "freq": rng.uniform(0.7, 2.5),
                 "phase": rng.uniform(0, math.pi * 2),
-                "twinkle_freq": rng.uniform(1.8, 5.2),
-                "base_alpha": rng.uniform(0.35, 0.95) if kind != "bokeh" else rng.uniform(0.14, 0.32),
+                "twinkle_freq": rng.uniform(2.0, 5.8),
+                "base_alpha": rng.uniform(0.42, 0.96) if kind != "bokeh" else rng.uniform(0.14, 0.30),
             }
         )
     return particles
+
+
+def _draw_shockwave_ring(frame: np.ndarray, cx: int, cy: int, t: float, color: tuple[int, int, int]) -> None:
+    """Expanding radial shockwave glow ring during scene opening (0.0 -> 0.55s)."""
+    if t >= 0.55:
+        return
+    p = t / 0.55
+    max_r = min(frame.shape[0], frame.shape[1]) * 0.62
+    r = max(8, int(max_r * (p**0.62)))
+    strength = ((1.0 - p) ** 1.8) * 0.72
+    if strength <= 0.02:
+        return
+    patch_r = r + 14
+    size = patch_r * 2 + 1
+    yy, xx = np.mgrid[0:size, 0:size] - patch_r
+    dist = np.sqrt(xx * xx + yy * yy)
+    ring = np.exp(-((dist - r) ** 2) / 28.0) * strength
+    h, w = frame.shape[:2]
+    x0, y0 = cx - patch_r, cy - patch_r
+    x1, y1 = x0 + size, y0 + size
+    cx0, cy0, cx1, cy1 = max(0, x0), max(0, y0), min(w, x1), min(h, y1)
+    if cx1 <= cx0 or cy1 <= cy0:
+        return
+    sub = ring[cy0 - y0 : cy1 - y0, cx0 - x0 : cx1 - x0, None]
+    dst = frame[cy0:cy1, cx0:cx1]
+    for c in range(3):
+        dst[:, :, c] = np.clip(dst[:, :, c] + sub[:, :, 0] * color[c], 0.0, 255.0)
+
+
+def _draw_shooting_star(frame: np.ndarray, t: float, seed: int, color: tuple[int, int, int]) -> None:
+    """Occasional fast diagonal shooting star / energy streak (cosmic_nebula & sacred_fire)."""
+    h, w = frame.shape[:2]
+    period = 2.6
+    local_t = (t + (seed % 7) * 0.43) % period
+    if local_t > 0.48:
+        return
+    p = local_t / 0.48
+    sx = w * (0.95 - 0.92 * p)
+    sy = h * (0.10 + 0.34 * p)
+    tail = 58
+    steps = 16
+    for k in range(steps):
+        f = k / steps
+        px = int(round(sx + tail * f))
+        py = int(round(sy - tail * 0.52 * f))
+        if 1 <= px < w - 1 and 1 <= py < h - 1:
+            a = ((1.0 - f) ** 1.6) * math.sin(p * math.pi) * 0.92
+            for c in range(3):
+                frame[py - 1 : py + 2, px - 1 : px + 2, c] = np.clip(
+                    frame[py - 1 : py + 2, px - 1 : px + 2, c] + color[c] * a, 0.0, 255.0
+                )
 
 
 def render_animated_scene_clip(
@@ -355,73 +393,50 @@ def render_animated_scene_clip(
     start_offset: float,
     total_duration: float,
     out_clip: Path,
+    animation_style: str = "",
     width: int = 1080,
     height: int = 1920,
     fps: int = 30,
     seed: int = 42,
 ) -> Path:
-    """Stream real 2.5D animated 30fps frames directly into FFmpeg H.264 encoder."""
+    """Stream trendy story-matched 2.5D animated 30fps frames into FFmpeg H.264 encoder."""
     out_clip.parent.mkdir(parents=True, exist_ok=True)
     theme = THEMES.get(category, THEMES["cosmic"])
+    style = pick_animation_style(category, animation_style)
     frames = max(15, int(round(duration * fps)))
 
-    # Compose animated VFX at half-res (540x960) for ~5x CPU speedup, then upscale cleanly
-    # to full 1080x1920 in FFmpeg; Hindi karaoke ASS captions burn in later at native 1080x1920!
     rw, rh = max(360, (width // 2) & ~1), max(640, (height // 2) & ~1)
-
-    # Pre-build reusable high-quality RGBA VFX layers
     backdrop = _create_rich_backdrop(image_path, rw, rh, theme, seed, is_procedural)
     ov_h, ov_w = backdrop.shape[:2]
-    vignette = _create_vignette_mask(rw, rh)
+    vignette = _create_vignette_mask(rw, rh, extra_dark=(style == "mystic_horror"))
 
     mandala_outer = _create_mandala_ring(int(rw * 0.72), theme.gold, theme.accent, outer=True)
     mandala_inner = _create_mandala_ring(int(rw * 0.72), theme.gold, theme.accent, outer=False)
     god_rays = _create_god_rays(int(rw * 0.96), theme.gold, theme.accent)
     core_orb = _create_core_orb(int(rw * 0.42), theme.gold, theme.accent)
+    mist_band = _create_mist_band(rw, rh, theme.accent, seed + 5) if style == "mystic_horror" else None
 
-    # Particle glow sprites
     sprites = {
         "star": _make_glow_sprite(2, (255, 250, 232), 255),
         "gold_dust": _make_glow_sprite(4, theme.gold, 240),
-        "ember": _make_glow_sprite(5, theme.ember, 255),
+        "ember": _make_glow_sprite(5 if style != "sacred_fire" else 6, theme.ember, 255),
         "bokeh": _make_glow_sprite(15, theme.gold, 150),
     }
-    particles = _init_particles(82, rw, rh, seed + 91)
+    count = 96 if style == "sacred_fire" else (72 if style == "mystic_horror" else 84)
+    particles = _init_particles(count, rw, rh, seed + 91, style)
 
-    # Layer opacity tuned cleanly over real AI images so character faces stay crisp (no lines over faces)
+    # Keep AI character faces crystal clear (no mandala lines over faces); full mandala on procedural scenes
     mandala_alpha = 0.86 if is_procedural else 0.0
-    rays_alpha = 0.85 if is_procedural else 0.30
-    orb_alpha = 0.92 if is_procedural else 0.22
-    center_y = int(rh * 0.385)
-    center_x = rw // 2
+    rays_alpha = 0.85 if is_procedural else (0.38 if style == "divine_radiance" else 0.28)
+    orb_alpha = 0.92 if is_procedural else (0.30 if style == "divine_radiance" else 0.18)
+    center_y, center_x = int(rh * 0.385), rw // 2
 
-    # Open FFmpeg rawvideo pipe (upscales VFX cleanly to target 1080x1920)
     cmd = [
-        "ffmpeg",
-        "-y",
-        "-f",
-        "rawvideo",
-        "-vcodec",
-        "rawvideo",
-        "-pix_fmt",
-        "rgb24",
-        "-s",
-        f"{rw}x{rh}",
-        "-r",
-        str(fps),
-        "-i",
-        "-",
-        "-vf",
-        f"scale={width}:{height}:flags=bicubic",
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        "20",
-        "-pix_fmt",
-        "yuv420p",
-        "-an",
+        "ffmpeg", "-y",
+        "-f", "rawvideo", "-vcodec", "rawvideo", "-pix_fmt", "rgb24",
+        "-s", f"{rw}x{rh}", "-r", str(fps), "-i", "-",
+        "-vf", f"scale={width}:{height}:flags=bicubic",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-an",
         str(out_clip),
     ]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -436,9 +451,9 @@ def render_animated_scene_clip(
             p = i / max(1, frames - 1)
             global_p = min(1.0, (start_offset + t) / max(0.1, total_duration))
 
-            # 1. Smooth eased camera drift + gentle breathing + scene-entry impact punch
+            # 1. Style-tailored kinetic camera curve
             ease = 0.5 - 0.5 * math.cos(p * math.pi)
-            impact = math.exp(-t * 6.5) * 9.0
+            impact = math.exp(-t * 6.0) * (15.0 if style == "sacred_fire" else 8.0)
             if motion == "zoom_out":
                 scale_shift = (1.0 - ease) * 0.92
                 dx = math.sin(t * 0.45 + seed) * max_dx * 0.28
@@ -451,87 +466,101 @@ def render_animated_scene_clip(
                 scale_shift = 0.45
                 dx = math.cos(t * 0.4 + seed) * max_dx * 0.30
                 dy = (ease - 0.5) * max_dy * 0.72
-            else:  # zoom_in
+            else:
                 scale_shift = ease * 0.92
                 dx = math.sin(t * 0.5 + seed) * max_dx * 0.25
                 dy = (ease - 0.5) * max_dy * 0.32
 
-            crop_scale = 1.0 - 0.11 * scale_shift - 0.025 * math.exp(-t * 5.0)
+            crop_boost = 0.04 if style == "sacred_fire" else 0.025
+            crop_scale = 1.0 - 0.11 * scale_shift - crop_boost * math.exp(-t * 5.0)
             cw = int(min(ov_w, max(rw, round(ov_w * crop_scale))))
             ch = int(min(ov_h, max(rh, round(ov_h * crop_scale))))
             if ch * rw > cw * rh:
                 ch = int(round(cw * rh / rw))
             else:
                 cw = int(round(ch * rw / rh))
-            x0 = int(np.clip((ov_w - cw) / 2 + dx + impact * math.sin(t * 32.0) * 0.3, 0, ov_w - cw))
-            y0 = int(np.clip((ov_h - ch) / 2 + dy + impact * math.cos(t * 28.0) * 0.25, 0, ov_h - ch))
+            x0 = int(np.clip((ov_w - cw) / 2 + dx + impact * math.sin(t * 34.0) * 0.35, 0, ov_w - cw))
+            y0 = int(np.clip((ov_h - ch) / 2 + dy + impact * math.cos(t * 29.0) * 0.28, 0, ov_h - ch))
 
             crop = backdrop[y0 : y0 + ch, x0 : x0 + cw]
-            if cw != rw or ch != rh:
-                frame = np.asarray(
-                    Image.fromarray(crop.astype(np.uint8), "RGB").resize((rw, rh), Image.Resampling.BILINEAR),
-                    dtype=np.float32,
-                )
-            else:
-                frame = crop.copy()
+            frame = np.asarray(
+                Image.fromarray(crop.astype(np.uint8), "RGB").resize((rw, rh), Image.Resampling.BILINEAR),
+                dtype=np.float32,
+            )
 
-            # 2. Rotating sweeping volumetric god-rays
-            ray_angle = (t * 6.5 + seed * 1.7) % 360.0
-            ray_rot = god_rays.rotate(ray_angle, resample=Image.Resampling.BILINEAR)
-            ray_pulse = rays_alpha * (0.78 + 0.22 * math.sin(t * 1.6))
-            _blend_rgba_patch(frame, ray_rot, center_x, center_y, ray_pulse)
+            # 2. Style-specific atmosphere tint / flicker / lightning
+            if style == "sacred_fire":
+                # Subtle warm fire flicker pulsing luminance
+                flicker = 1.0 + 0.055 * math.sin(t * 11.5) * math.cos(t * 4.7)
+                frame[:, :, 0] = np.clip(frame[:, :, 0] * flicker + 6.0, 0, 255)
+                frame[:, :, 1] = np.clip(frame[:, :, 1] * (0.98 + 0.04 * math.sin(t * 11.5)), 0, 255)
+            elif style == "mystic_horror" and mist_band is not None:
+                shift = int((t * 34.0) % rw)
+                rolled = np.roll(mist_band, shift, axis=1)
+                a = rolled[:, :, 3:4] / 255.0 * 0.55
+                np.clip(frame + rolled[:, :, :3] * a, 0.0, 255.0, out=frame)
+                # Subtle eerie lightning pulse every ~4.5s
+                lt = (t + (seed % 5) * 0.7) % 4.5
+                if lt < 0.16:
+                    bolt = ((1.0 - lt / 0.16) ** 2.4) * 0.42
+                    np.clip(frame + np.array([180.0, 215.0, 255.0], dtype=np.float32) * bolt, 0, 255, out=frame)
 
-            # 3. Counter-rotating sacred mandala / chakra rings
-            outer_rot = mandala_outer.rotate((t * 9.0 + seed) % 360.0, resample=Image.Resampling.BILINEAR)
-            inner_rot = mandala_inner.rotate((-t * 14.5 + seed * 2) % 360.0, resample=Image.Resampling.BILINEAR)
-            m_pulse = mandala_alpha * (0.86 + 0.14 * math.sin(t * 2.2))
-            _blend_rgba_patch(frame, outer_rot, center_x, center_y, m_pulse)
-            _blend_rgba_patch(frame, inner_rot, center_x, center_y, min(1.0, m_pulse * 1.08))
+            # 3. Rotating god-rays & optional mandala
+            ray_speed = 9.5 if style == "divine_radiance" else 6.0
+            ray_rot = god_rays.rotate((t * ray_speed + seed * 1.7) % 360.0, resample=Image.Resampling.BILINEAR)
+            _blend_rgba_patch(frame, ray_rot, center_x, center_y, rays_alpha * (0.78 + 0.22 * math.sin(t * 1.8)))
 
-            # 4. Pulsing radiant divine sun core
+            if mandala_alpha > 0.01:
+                outer_rot = mandala_outer.rotate((t * 9.0 + seed) % 360.0, resample=Image.Resampling.BILINEAR)
+                inner_rot = mandala_inner.rotate((-t * 14.5 + seed * 2) % 360.0, resample=Image.Resampling.BILINEAR)
+                m_pulse = mandala_alpha * (0.86 + 0.14 * math.sin(t * 2.2))
+                _blend_rgba_patch(frame, outer_rot, center_x, center_y, m_pulse)
+                _blend_rgba_patch(frame, inner_rot, center_x, center_y, min(1.0, m_pulse * 1.08))
+
             orb_scale = 0.94 + 0.08 * math.sin(t * 2.8)
             osize = int(round(core_orb.width * orb_scale))
-            orb_scaled = core_orb.resize((osize, osize), Image.Resampling.BILINEAR)
-            _blend_rgba_patch(frame, orb_scaled, center_x, center_y, orb_alpha * (0.88 + 0.12 * math.sin(t * 3.1)))
+            _blend_rgba_patch(frame, core_orb.resize((osize, osize), Image.Resampling.BILINEAR), center_x, center_y, orb_alpha)
 
-            # 5. Live rising embers, stardust, twinkling stars & golden bokeh
+            # 4. Shooting stars / spark streaks (cosmic_nebula & sacred_fire)
+            if style in {"cosmic_nebula", "sacred_fire"}:
+                _draw_shooting_star(frame, t, seed, theme.gold)
+
+            # 5. Live particles
             for pt in particles:
-                px = (pt["x"] + math.sin(t * pt["freq"] + pt["phase"]) * (pt["vx_amp"] * 0.5)) % rw
+                px = (pt["x"] + pt["vx_drift"] * 0.5 * t + math.sin(t * pt["freq"] + pt["phase"]) * (pt["vx_amp"] * 0.5)) % rw
                 py = (pt["y"] + (pt["vy"] * 0.5) * t) % rh
-                twinkle = 0.62 + 0.38 * math.sin(t * pt["twinkle_freq"] + pt["phase"])
+                twinkle = 0.60 + 0.40 * math.sin(t * pt["twinkle_freq"] + pt["phase"])
                 _blend_sprite(frame, sprites[pt["kind"]], px, py, pt["base_alpha"] * twinkle)
 
-            # 6. Top/bottom contrast vignette so Hindi karaoke captions always pop
+            # 6. Expanding shockwave ring on scene transition!
+            if style in {"sacred_fire", "divine_radiance", "cosmic_nebula"}:
+                _draw_shockwave_ring(frame, center_x, center_y, t, theme.gold)
+
+            # 7. Contrast vignette
             frame *= vignette
 
-            # 7. Scene-entry golden light flash + smooth fade-out at tail
-            if t < 0.32:
-                flash = ((1.0 - t / 0.32) ** 2.2) * 0.68
-                frame[:, :, 0] = np.clip(frame[:, :, 0] + 255.0 * flash, 0, 255)
-                frame[:, :, 1] = np.clip(frame[:, :, 1] + 210.0 * flash, 0, 255)
-                frame[:, :, 2] = np.clip(frame[:, :, 2] + 125.0 * flash, 0, 255)
+            # 8. Mood-tinted transition flash flare + clean fade-out
+            if t < 0.28:
+                flash = ((1.0 - t / 0.28) ** 2.3) * (0.58 if style == "sacred_fire" else 0.46)
+                tint = np.array(theme.gold, dtype=np.float32)
+                np.clip(frame + tint * flash, 0, 255, out=frame)
             rem = duration - t
-            if rem < 0.22:
-                fade = max(0.0, rem / 0.22)
-                frame *= fade
+            if rem < 0.20:
+                frame *= max(0.0, rem / 0.20)
 
-            # 8. Sleek animated golden retention progress bar (near top safe area)
-            bar_y0, bar_y1 = 38, 43
-            bar_x0, bar_x1 = 36, rw - 36
+            # 9. Mood-matched sleek top retention progress bar
+            bar_y0, bar_y1, bar_x0, bar_x1 = 38, 43, 36, rw - 36
             frame[bar_y0:bar_y1, bar_x0:bar_x1] = frame[bar_y0:bar_y1, bar_x0:bar_x1] * 0.35 + 40.0
             fill_x1 = bar_x0 + int(round((bar_x1 - bar_x0) * global_p))
             if fill_x1 > bar_x0:
-                frame[bar_y0:bar_y1, bar_x0:fill_x1, 0] = theme.gold[0]
-                frame[bar_y0:bar_y1, bar_x0:fill_x1, 1] = theme.gold[1]
-                frame[bar_y0:bar_y1, bar_x0:fill_x1, 2] = theme.gold[2]
+                frame[bar_y0:bar_y1, bar_x0:fill_x1] = theme.gold
 
             proc.stdin.write(frame.astype(np.uint8).tobytes())
 
         proc.stdin.close()
         stderr = proc.stderr.read().decode("utf-8", errors="replace") if proc.stderr else ""
-        rc = proc.wait()
-        if rc != 0:
-            raise RuntimeError(f"FFmpeg VFX pipe failed (code {rc}): {stderr[-1200:]}")
+        if proc.wait() != 0:
+            raise RuntimeError(f"FFmpeg VFX pipe failed: {stderr[-1200:]}")
     except Exception:
         proc.kill()
         proc.wait()
