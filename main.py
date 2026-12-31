@@ -128,6 +128,29 @@ def _extract_json(text: str) -> dict:
     return json.loads(cleaned)
 
 
+_ARABIC_URDU_RE = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
+_DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
+
+
+def _validate_devanagari_script(data: dict) -> str | None:
+    """Return error string if title or any scene narration contains Urdu/Arabic script or lacks Devanagari."""
+    title = str(data.get("title", "")).strip()
+    if not title or _ARABIC_URDU_RE.search(title) or not _DEVANAGARI_RE.search(title):
+        return f"invalid title script: {title!r}"
+    scenes = data.get("scenes", [])
+    if len(scenes) < 3:
+        return f"returned fewer than 3 scenes ({len(scenes)})"
+    for idx, sc in enumerate(scenes):
+        narr = str(sc.get("narration", "")).strip()
+        if not narr:
+            return f"scene {idx + 1} has empty narration"
+        if _ARABIC_URDU_RE.search(narr):
+            return f"scene {idx + 1} contains forbidden Urdu/Arabic script: {narr[:60]!r}"
+        if not _DEVANAGARI_RE.search(narr):
+            return f"scene {idx + 1} missing Devanagari Hindi script: {narr[:60]!r}"
+    return None
+
+
 def generate_script(category: str) -> dict:
     used = get_used_topics()
     guide = CATEGORY_GUIDES[category]
@@ -169,6 +192,12 @@ Tum ek viral Indian cosmic & Hindu mythology Instagram Reels storyteller aur vie
 TODAY'S MANDATORY CATEGORY: {category.upper()}
 CATEGORY FOCUS: {guide}
 
+STRICT SCRIPT / ALPHABET RULE (ZERO EXCEPTIONS):
+- "title" AUR har scene ka "narration" 100% शुद्ध देवनागरी हिंदी लिपि (Devanagari Hindi script: अ, आ, क, ख, ग, ज, य...) में ही लिखो!
+- Example of CORRECT script: "जब भगवान कृष्ण ने अपनी छोटी उंगली पर गोवर्धन पर्वत उठाया!"
+- KABHI BHI Urdu, Arabic, Persian, ya Nastaliq script (ا, ب, ج, ی, گ, و...) ka ek bhi akshar mat likho!
+- Avoid Latin letters inside "narration" (numbers write in Hindi words or Devanagari).
+
 ANTI-REPEAT RULE:
 - Koi bilkul NAYA, goosebumps dene wala topic chuno jo is list me bilkul na ho: {used[-30:]}.
 - Baar-baar "Curse of..." wali kahani mat chuno — aaj strictly **{category.upper()}** focus pe banao!
@@ -179,7 +208,7 @@ STRICT CHARACTER MATCH RULE:
 - Yamaraj, Yamdoot, Shani, Mahadev aur sabhi Hindu deities/beings ko HAMESHA authentic regal ancient Indian look do (golden mukut, silk dhoti, tilak, gada/pasha/trishul, calm commanding expression). KABHI bhi horns, fangs, red demon eyes, ya spiky Western devil armor mat describe karo!
 - "image_prompt" me dramatic scene action likho — koi random monster ya Western fantasy armor mat add karo.
 
-COMPLETE STORY FORMULA (8 to 10 scenes, ~65-95 seconds — NEVER rush or cut the story short!):
+COMPLETE STORY FORMULA (EXACTLY 8 to 10 scenes, ~65-95 seconds — NEVER rush or cut the story short!):
 1. Scene 1 (emotion: "hook"): Scroll-stopping shock/curiosity hook (zero intro).
 2. Scene 2 (emotion: "awe" or "calm"): Setting, era, and main character introduction.
 3. Scene 3-4 (emotion: "suspense"): Rising conflict, mystery, or cosmic scale.
@@ -188,9 +217,9 @@ COMPLETE STORY FORMULA (8 to 10 scenes, ~65-95 seconds — NEVER rush or cut the
 6. Final Scene (emotion: "calm" or "awe"): COMPLETE resolution + unforgettable moral lesson + engaging comment question ('हाँ' या 'ना' / riddle answer / 'हर हर महादेव').
 
 HUMAN VOICEOVER & EMOTION RULE:
-- "narration": Write natural, warm, emotional Devanagari Hindi like a REAL Indian master storyteller speaking to a friend late at night — NOT stiff robotic textbook Hindi!
+- "narration": Write natural, warm, emotional Devanagari Hindi (देवनागरी हिंदी) like a REAL Indian master storyteller speaking to a friend late at night — NOT stiff robotic textbook Hindi!
 - Use natural spoken pauses (`...`, `—`), dramatic rhetorical questions (`?`), and heartfelt emphasis (`!`).
-- Each scene narration: 16 to 28 Hindi words (2 crisp emotional sentences so the whole 8-10 scene story lands cleanly around 65-95 seconds).
+- Each scene narration: 22 to 32 Hindi words (2-3 crisp emotional sentences so the whole 8-10 scene story lands cleanly around 65-95 seconds even with fast voice pacing).
 - DO NOT write [brackets] or <tags> inside "narration"; put the feeling ONLY in the "emotion" field!
 - Valid "emotion" values: hook, dramatic, suspense, whisper, intense, awe, sad, emotional, calm.
 
@@ -200,7 +229,7 @@ LOCKED TRENDY VISUAL STYLE (use THIS exact consistent style for EVERY scene — 
 Return STRICT JSON only (no markdown fences):
 {{
   "topic": "Short unique English topic name (for used_topics.txt)",
-  "title": "Short catchy Devanagari Hindi title",
+  "title": "छोटा आकर्षक देवनागरी हिंदी शीर्षक",
   "animation_style": "One of: cosmic_nebula, sacred_fire, mystic_horror, divine_radiance",
   "sound_mood": "One of: cosmic_synth, epic_war, dark_mystery, divine_devotional",
   "art_style": "Trendy stylized 3D animated Indian epic film still, cohesive Pixar-meets-mythology character design, expressive lifelike eyes, smooth cinematic shading, ornate authentic gold Indian jewelry and silk attire, dramatic volumetric rim lighting, deep rich color grading, vertical 9:16 composition",
@@ -210,7 +239,7 @@ Return STRICT JSON only (no markdown fences):
   "caption": "Viral Hinglish caption ending with comment question + 6-8 hashtags",
   "scenes": [
     {{
-      "narration": "Natural emotional Devanagari Hindi storytelling lines with pauses ... — ! ?",
+      "narration": "प्राकृतिक भावनात्मक देवनागरी हिंदी कहानी की पंक्तियाँ ... — ! ?",
       "emotion": "dramatic",
       "characters_in_scene": ["CharacterName"],
       "image_prompt": "Only the scene action, pose, facial expression, camera framing and background setting",
@@ -228,9 +257,12 @@ Valid `motion` values: zoom_in, zoom_out, pan_up, pan_down.
             try:
                 resp = client.models.generate_content(model=model_name, contents=prompt)
                 data = _extract_json(resp.text)
-                if len(data.get("scenes", [])) >= 3:
+                script_err = _validate_devanagari_script(data)
+                if script_err is None:
                     return data
-                last_err = RuntimeError(f"{model_name} returned fewer than 3 scenes.")
+                last_err = RuntimeError(f"{model_name} failed validation: {script_err}")
+                print(f"[script] {model_name} attempt {attempt + 1}/3 rejected ({script_err}); retrying...")
+                time.sleep(3)
             except Exception as exc:
                 last_err = exc
                 print(f"[script] {model_name} attempt {attempt + 1}/3 failed: {exc}")
