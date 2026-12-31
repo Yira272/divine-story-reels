@@ -44,6 +44,7 @@ CF_ACCOUNT_ID = os.environ.get("CF_ACCOUNT_ID", "").strip()
 CF_API_TOKEN = os.environ.get("CF_API_TOKEN", "").strip()
 ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY", "").strip()
 ELEVENLABS_VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID", "").strip()
+HF_TOKEN = os.environ.get("HF_TOKEN", "").strip()
 FAL_KEY = os.environ.get("FAL_KEY", "").strip()
 FAL_VIDEO_MODEL = os.environ.get("FAL_VIDEO_MODEL", DEFAULT_FAL_MODEL).strip()
 AI_VIDEO_MODE = os.environ.get("AI_VIDEO_MODE", "hybrid").strip().lower()
@@ -416,13 +417,15 @@ def render_reel(category: str, script: dict) -> None:
 
     total_duration = sum(sa.duration for sa in raw_audios)
 
-    # 2. Render clips: real AI moving-character video (fal.ai) on selected hybrid/full scenes,
+    # 2. Render clips: real AI moving-character video (fal.ai if FAL_KEY set, else FREE HF ZeroGPU via HF_TOKEN)
     #    with seamless automatic fallback to 2.5D Live-VFX on remaining or failed scenes.
-    ai_scenes = choose_ai_video_scenes(len(scenes), AI_VIDEO_MODE, bool(FAL_KEY))
+    has_i2v = bool(FAL_KEY or HF_TOKEN)
+    ai_scenes = choose_ai_video_scenes(len(scenes), AI_VIDEO_MODE, has_i2v)
     if ai_scenes:
-        print(f"  [ai_video] mode={AI_VIDEO_MODE} | model={FAL_VIDEO_MODEL} | animating scenes={sorted(i + 1 for i in ai_scenes)}")
+        provider_desc = f"fal.ai ({FAL_VIDEO_MODEL})" if FAL_KEY else "FREE HF ZeroGPU (LTX-Video)"
+        print(f"  [ai_video] mode={AI_VIDEO_MODE} | provider={provider_desc} | animating scenes={sorted(i + 1 for i in ai_scenes)}")
     else:
-        print(f"  [ai_video] Disabled (FAL_KEY unset or AI_VIDEO_MODE={AI_VIDEO_MODE}) — using 2.5D Live-VFX for all scenes.")
+        print(f"  [ai_video] Disabled (no FAL_KEY/HF_TOKEN or AI_VIDEO_MODE={AI_VIDEO_MODE}) — using 2.5D Live-VFX for all scenes.")
 
     clip_paths: list[Path] = []
     scene_starts: list[float] = []
@@ -446,6 +449,7 @@ def render_reel(category: str, script: dict) -> None:
                 total_duration=total_duration,
                 out_clip=clip_p,
                 raw_mp4=temp_dir / f"ai_raw_{i:02d}.mp4",
+                hf_token=HF_TOKEN,
                 width=VIDEO_WIDTH,
                 height=VIDEO_HEIGHT,
                 fps=VIDEO_FPS,

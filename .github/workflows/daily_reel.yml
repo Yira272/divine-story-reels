@@ -47,6 +47,7 @@ jobs:
           ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
           FAL_KEY: ${{ secrets.FAL_KEY }}
           AI_VIDEO_MODE: ${{ vars.AI_VIDEO_MODE || 'hybrid' }}
           FAL_VIDEO_MODEL: ${{ vars.FAL_VIDEO_MODEL || 'fal-ai/ltx-2.3/image-to-video/fast' }}
