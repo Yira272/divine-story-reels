@@ -346,7 +346,7 @@ def _mix_scene_audio(voice_path: Path, out_audio: Path, duration: float, scene_i
 LOCKED_ART_STYLE = (
     "Trendy stylized 3D animated Indian epic film still, cohesive Pixar-meets-mythology character design, "
     "expressive lifelike eyes, smooth cinematic shading, ornate authentic gold Indian jewelry and silk attire, "
-    "dramatic volumetric rim lighting, deep rich color grading, vertical 9:16 composition"
+    "dramatic volumetric rim lighting, deep rich color grading, natural human anatomy, no horns, vertical 9:16 composition"
 )
 
 

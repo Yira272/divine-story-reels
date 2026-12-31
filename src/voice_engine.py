@@ -86,8 +86,11 @@ def _polish_voice_file(in_path: Path, out_mp3: Path) -> None:
     )
 
 
+DEFAULT_ELEVENLABS_VOICE_ID = "pNInz6obpgDQGcFmaJgB"  # Adam — deep expressive premade storyteller (works with eleven_v3 Hindi)
+
+
 def resolve_elevenlabs_voice_id(api_key: str, configured_id: str) -> str | None:
-    """Use configured voice ID, or auto-pick a deep expressive male voice from the user's account."""
+    """Use configured voice ID, or try /voices lookup, falling back to premade Adam voice if voices_read is missing."""
     if configured_id:
         return configured_id
     if not api_key:
@@ -99,12 +102,12 @@ def resolve_elevenlabs_voice_id(api_key: str, configured_id: str) -> str | None:
             timeout=20,
         )
         if not r.ok:
-            print(f"[voice] ElevenLabs /voices returned {r.status_code}: {r.text[:140]}")
-            return None
+            print(f"[voice] ElevenLabs /voices unavailable ({r.status_code}); using premade storyteller voice '{DEFAULT_ELEVENLABS_VOICE_ID}'.")
+            return DEFAULT_ELEVENLABS_VOICE_ID
         voices = r.json().get("voices", [])
         if not voices:
-            return None
-        # Prefer Hindi/Indian or deep male narration voices if labeled
+            return DEFAULT_ELEVENLABS_VOICE_ID
+
         def _score(v: dict) -> int:
             labels = v.get("labels") or {}
             blob = f"{v.get('name', '')} {labels.get('accent', '')} {labels.get('description', '')} {labels.get('use_case', '')}".lower()
@@ -123,8 +126,8 @@ def resolve_elevenlabs_voice_id(api_key: str, configured_id: str) -> str | None:
         print(f"[voice] Auto-selected ElevenLabs voice: '{best.get('name')}' ({best.get('voice_id')})")
         return best.get("voice_id")
     except Exception as exc:
-        print(f"[voice] ElevenLabs voice lookup failed: {exc}")
-        return None
+        print(f"[voice] ElevenLabs voice lookup failed ({exc}); using premade '{DEFAULT_ELEVENLABS_VOICE_ID}'.")
+        return DEFAULT_ELEVENLABS_VOICE_ID
 
 
 def _synth_elevenlabs(text: str, emotion: str, api_key: str, voice_id: str, raw_out: Path) -> str | None:
