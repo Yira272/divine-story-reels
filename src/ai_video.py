@@ -244,31 +244,32 @@ def _format_ai_clip_for_reel(
     height: int,
     fps: int,
 ) -> None:
-    """Conform AI video to 1080x1920 30fps matching exact scene narration length + progress bar."""
+    """Conform AI video to 1080x1920 30fps matching exact scene length + smooth sliding progress bar."""
     theme = THEMES.get(category, THEMES["cosmic"])
     hex_bar = f"0x{theme.gold[0]:02X}{theme.gold[1]:02X}{theme.gold[2]:02X}"
-    bar_x, bar_w = 72, width - 144
+    bar_x, bar_y, bar_w, bar_h = 72, 76, width - 144, 10
     p0 = start_offset / max(0.1, total_duration)
     pdur = duration / max(0.1, total_duration)
-    fill_expr = f"{bar_w}*min(1\\,{p0:.4f}+{pdur:.4f}*t/{max(0.1, duration):.4f})"
     fade_out_st = max(0.0, duration - 0.22)
 
-    vf = (
-        f"scale={width}:{height}:force_original_aspect_ratio=increase,"
-        f"crop={width}:{height},"
-        f"fps={fps},"
-        f"format=yuv420p,"
-        f"drawbox=x=0:y={int(height * 0.72)}:w={width}:h={int(height * 0.28)}:color=black@0.32:t=fill,"
-        f"drawbox=x={bar_x}:y=76:w={bar_w}:h=10:color=white@0.28:t=fill,"
-        f"drawbox=x={bar_x}:y=76:w='{fill_expr}':h=10:color={hex_bar}@0.95:t=fill,"
-        f"fade=t=in:st=0:d=0.18,fade=t=out:st={fade_out_st:.3f}:d=0.22"
+    # Mask the sliding fill bar cleanly inside [bar_x..bar_x+bar_w] using split+crop+overlay (no seam!)
+    filter_complex = (
+        f"[0:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+        f"crop={width}:{height},fps={fps},format=yuv420p[vid];"
+        f"[vid]drawbox=x={bar_x}:y={bar_y}:w={bar_w}:h={bar_h}:color=white@0.25:t=fill,split=2[b1][b2];"
+        f"[b1]crop={bar_w}:{bar_h}:{bar_x}:{bar_y}[track_bg];"
+        f"color=c={hex_bar}:s={bar_w}x{bar_h}:r={fps}:d={duration:.3f}[fill_src];"
+        f"[track_bg][fill_src]overlay=x='-{bar_w}+{bar_w}*min(1\\,{p0:.4f}+{pdur:.4f}*t/{max(0.1, duration):.4f})':y=0[track_done];"
+        f"[b2][track_done]overlay=x={bar_x}:y={bar_y},"
+        f"fade=t=in:st=0:d=0.18,fade=t=out:st={fade_out_st:.3f}:d=0.22[vout]"
     )
     cmd = [
         "ffmpeg", "-y",
         "-stream_loop", "-1",
         "-i", str(raw_mp4),
         "-t", f"{duration:.3f}",
-        "-vf", vf,
+        "-filter_complex", filter_complex,
+        "-map", "[vout]",
         "-an",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
         str(out_clip),
