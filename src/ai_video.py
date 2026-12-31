@@ -99,11 +99,12 @@ def _run_hf_zerogpu_i2v(
     from gradio_client import Client, handle_file
 
     motion_prompt = (
-        f"{prompt}. Smooth 3D animated character movement: expressive blinking eyes, "
-        "gentle breathing, flowing hair and silk clothes, glowing embers, cinematic camera push, "
-        "stable face and hands, no distortion."
+        f"{prompt}. Smooth 2D stylized Indian folk-cartoon storybook animation movement: "
+        "expressive blinking eyes, gentle breathing, flowing scarf and silk robes, twinkling sparkles, "
+        "soft floating petals and glowing radial god-rays, gentle parallax camera push, "
+        "consistent clean dark ink outlines and stylized 2D face, no distortion, no 3D realism."
     )
-    neg_prompt = "worst quality, blurry, jittery, distorted face, deformed hands, static image, text, watermark"
+    neg_prompt = "worst quality, blurry, jittery, photorealistic, 3D render, distorted face, deformed hands, static image, text, watermark"
 
     spaces = [
         "Lightricks/ltx-video-distilled",
@@ -185,9 +186,9 @@ def _run_fal_i2v(
 ) -> bool:
     headers = {"Authorization": f"Key {fal_key}", "Content-Type": "application/json"}
     motion_prompt = (
-        f"{prompt}. Natural subtle 3D animated character movement: expressive blinking eyes, "
-        "gentle breathing, flowing hair and silk robes in wind, glowing ambient embers and volumetric light, "
-        "smooth cinematic camera push, consistent character face and anatomy, no warping, no text."
+        f"{prompt}. Smooth 2D stylized Indian folk-cartoon storybook animation movement: "
+        "expressive blinking eyes, gentle breathing, flowing scarf and silk robes, glowing sparkles and golden god-rays, "
+        "gentle parallax camera push, consistent clean dark ink outlines and stylized 2D face, no warping, no 3D realism, no text."
     )
     payload: dict = {"image_url": _image_to_data_uri(image_path), "prompt": motion_prompt}
     if "ltx-2.3" in model_id or "seedance" in model_id or "veo" in model_id:

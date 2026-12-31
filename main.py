@@ -77,7 +77,7 @@ CATEGORY_GUIDES = {
 VIDEO_WIDTH = 1080
 VIDEO_HEIGHT = 1920
 VIDEO_FPS = 30
-SUBTITLE_FONT = "Noto Sans Devanagari"
+SUBTITLE_FONT = "Noto Sans"
 
 
 @dataclass
@@ -86,6 +86,7 @@ class SceneAudio:
     audio_path: Path
     duration: float
     text: str
+    caption_text: str = ""
 
 
 def get_used_topics() -> list[str]:
@@ -208,41 +209,46 @@ STRICT CHARACTER MATCH RULE:
 - Yamaraj, Yamdoot, Shani, Mahadev aur sabhi Hindu deities/beings ko HAMESHA authentic regal ancient Indian look do (golden mukut, silk dhoti, tilak, gada/pasha/trishul, calm commanding expression). KABHI bhi horns, fangs, red demon eyes, ya spiky Western devil armor mat describe karo!
 - "image_prompt" me dramatic scene action likho — koi random monster ya Western fantasy armor mat add karo.
 
-COMPLETE STORY FORMULA (EXACTLY 8 to 10 scenes, ~65-95 seconds — NEVER rush or cut the story short!):
-1. Scene 1 (emotion: "hook"): Scroll-stopping shock/curiosity hook (zero intro).
-2. Scene 2 (emotion: "awe" or "calm"): Setting, era, and main character introduction.
-3. Scene 3-4 (emotion: "suspense"): Rising conflict, mystery, or cosmic scale.
-4. Scene 5-6 (emotion: "intense" or "emotional"): Turning point, sacrifice, or heated confrontation.
-5. Scene 7-8 (emotion: "dramatic" or "sad"): Climax, twist, or goosebump-inducing reveal.
-6. Final Scene (emotion: "calm" or "awe"): COMPLETE resolution + unforgettable moral lesson + engaging comment question ('हाँ' या 'ना' / riddle answer / 'हर हर महादेव').
+COMPLETE STORY FORMULA (EXACTLY 8 to 10 scenes, ~65-95 seconds — poetic, goosebump-inducing storybook pacing!):
+1. Scene 1 (emotion: "hook"): Viral ultra-crisp 1-line hook with contrast, striking number, or mystery + `...` pause (e.g. "20 minute = 11.6 CRORE saal?", "Vishnu ke 10 avatar... 9 aa chuke hain...", "Ek shabd ki galti... aur sab badal gaya..."). Zero intro!
+2. Scene 2 (emotion: "awe" or "calm"): Vivid setting, realm/era, and main character introduction.
+3. Scene 3-4 (emotion: "suspense"): Rising mystery, cosmic scale, or fateful request.
+4. Scene 5-6 (emotion: "intense" or "emotional"): Turning point, twist, sacrifice, or clever mistake.
+5. Scene 7-8 (emotion: "dramatic" or "sad"): Goosebump climax and reveal.
+6. Final Scene (emotion: "calm" or "awe"): COMPLETE resolution + poetic punchline + engaging comment question ('हाँ' या 'ना' / riddle answer / 'हर हर महादेव').
 
-HUMAN VOICEOVER & EMOTION RULE:
-- "narration": Write natural, warm, emotional Devanagari Hindi (देवनागरी हिंदी) like a REAL Indian master storyteller speaking to a friend late at night — NOT stiff robotic textbook Hindi!
-- Use natural spoken pauses (`...`, `—`), dramatic rhetorical questions (`?`), and heartfelt emphasis (`!`).
-- Each scene narration: 22 to 32 Hindi words (2-3 crisp emotional sentences so the whole 8-10 scene story lands cleanly around 65-95 seconds even with fast voice pacing).
+HUMAN VOICEOVER & VIRAL HINGLISH CAPTION RULE:
+- "narration": Write natural, poetic, emotional Devanagari Hindi (देवनागरी हिंदी) like a master Indian storyteller whispering a grand cosmic tale — with dramatic pauses (`...`, `—`), questions (`?`), and emphasis (`!`).
+- Each scene narration: 20 to 30 Hindi words (2-3 crisp flowing sentences so the whole 8-10 scene story lands cleanly around 65-95 seconds).
 - DO NOT write [brackets] or <tags> inside "narration"; put the feeling ONLY in the "emotion" field!
+- "caption_hinglish": Exact natural Roman-Hindi (Hinglish) transliteration of "narration" with `...` pauses preserved (e.g. "Krishna muskuraaye... aur aasmaan bhar gaya..."), NO Devanagari, NO emojis — this is shown on screen!
+- "title_hinglish": Ultra-short viral 3-4 word Roman-Hindi banner title (e.g. "BRAHMALOK KA SAFAR", "9 AA CHUKE...", "EK SHABD KI GALTI").
+- "location_badge": 1-2 word realm/location pill label (e.g. "BRAHMALOK", "VAIKUNTH", "KAILASH", "LANKA", "KURUKSHETRA").
 - Valid "emotion" values: hook, dramatic, suspense, whisper, intense, awe, sad, emotional, calm.
 
-LOCKED TRENDY VISUAL STYLE (use THIS exact consistent style for EVERY scene — do NOT mix realistic painting with cartoon!):
-"Trendy stylized 3D animated Indian epic film still, cohesive Pixar-meets-mythology character design, expressive lifelike eyes, smooth cinematic shading, ornate authentic gold Indian jewelry and silk attire, dramatic volumetric rim lighting, deep rich color grading, vertical 9:16 composition"
+LOCKED TRENDY VISUAL STYLE (use THIS exact consistent 2D Indian folk-cartoon vector style for EVERY scene — NO 3D render, NO photorealism!):
+"Charming stylized 2D modern Indian folk-cartoon vector illustration inspired by Amar Chitra Katha and sleek flat digital animation, bold clean dark ink outlines, cute expressive simplified faces with large serene eyes, ornate flat-shaded gold jeweled mukut crown and traditional silk attire, subtle warm gradients, glowing golden circular halo and radial sunburst light rays behind deities, rich painted storybook cosmic or palace or forest backdrop with floating sparkles and soft petals, vibrant jewel-toned color palette, vertical 9:16 composition"
 
 Return STRICT JSON only (no markdown fences):
 {{
   "topic": "Short unique English topic name (for used_topics.txt)",
   "title": "छोटा आकर्षक देवनागरी हिंदी शीर्षक",
+  "title_hinglish": "BRAHMALOK KA SAFAR",
+  "location_badge": "BRAHMALOK",
   "animation_style": "One of: cosmic_nebula, sacred_fire, mystic_horror, divine_radiance",
   "sound_mood": "One of: cosmic_synth, epic_war, dark_mystery, divine_devotional",
-  "art_style": "Trendy stylized 3D animated Indian epic film still, cohesive Pixar-meets-mythology character design, expressive lifelike eyes, smooth cinematic shading, ornate authentic gold Indian jewelry and silk attire, dramatic volumetric rim lighting, deep rich color grading, vertical 9:16 composition",
+  "art_style": "Charming stylized 2D modern Indian folk-cartoon vector illustration inspired by Amar Chitra Katha and sleek flat digital animation, bold clean dark ink outlines, cute expressive simplified faces with large serene eyes, ornate flat-shaded gold jeweled mukut crown and traditional silk attire, subtle warm gradients, glowing golden circular halo and radial sunburst light rays behind deities, rich painted storybook cosmic or palace or forest backdrop with floating sparkles and soft petals, vibrant jewel-toned color palette, vertical 9:16 composition",
   "characters": {{
-    "CharacterName": "exact accurate visual description (same age, face, crown, attire across ALL scenes)"
+    "CharacterName": "exact accurate 2D folk-cartoon character description (same age, skin tone, face, crown, attire across ALL scenes)"
   }},
   "caption": "Viral Hinglish caption ending with comment question + 6-8 hashtags",
   "scenes": [
     {{
       "narration": "प्राकृतिक भावनात्मक देवनागरी हिंदी कहानी की पंक्तियाँ ... — ! ?",
+      "caption_hinglish": "Natural viral Hinglish line matching narration ... ! ?",
       "emotion": "dramatic",
       "characters_in_scene": ["CharacterName"],
-      "image_prompt": "Only the scene action, pose, facial expression, camera framing and background setting",
+      "image_prompt": "Only the scene action, pose, facial expression, camera framing, golden arch/halo/sunburst and vibrant background setting",
       "motion": "zoom_in"
     }}
   ]
@@ -280,11 +286,11 @@ def generate_ai_image(prompt: str, art_style: str, out_path: Path) -> bool:
         return False
 
     full_prompt = (
-        f"{prompt}, {art_style}, authentic Indian Hindu mythology storytelling illustration, "
-        "accurate traditional Indian costumes, ornaments and iconography, "
-        "clean expressive stylized faces, dramatic golden rim lighting, vertical 9:16 composition, "
-        "high detail, cohesive color grading, no horns, no demonized heroes, no Western fantasy armor, "
-        "no deformed hands, no text, no watermark"
+        f"{prompt}, {art_style}, flat 2D vector Indian mythological storybook illustration, "
+        "bold clean dark ink outlines, ornate gold jeweled crowns and traditional silk costumes, "
+        "radiant golden circular halo aura, radial light beams, floating sparkles, jewel-toned vibrant palette, "
+        "vertical 9:16 composition, no 3D render, no photorealism, no horns, no demonized heroes, "
+        "no Western fantasy armor, no deformed hands, no text, no watermark"
     )
     url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell"
     headers = {"Authorization": f"Bearer {CF_API_TOKEN}", "Content-Type": "application/json"}
@@ -381,9 +387,11 @@ def _mix_scene_audio(voice_path: Path, out_audio: Path, duration: float, scene_i
 
 
 LOCKED_ART_STYLE = (
-    "Trendy stylized 3D animated Indian epic film still, cohesive Pixar-meets-mythology character design, "
-    "expressive lifelike eyes, smooth cinematic shading, ornate authentic gold Indian jewelry and silk attire, "
-    "dramatic volumetric rim lighting, deep rich color grading, natural human anatomy, no horns, vertical 9:16 composition"
+    "Charming stylized 2D modern Indian folk-cartoon vector illustration inspired by Amar Chitra Katha "
+    "and sleek flat digital animation, bold clean dark ink outlines, cute expressive simplified faces with large serene eyes, "
+    "ornate flat-shaded gold jeweled mukut crown and traditional silk attire, subtle warm gradients, "
+    "glowing golden circular halo and radial sunburst light rays, rich painted storybook backdrop with floating sparkles, "
+    "vibrant jewel-toned color palette, natural human anatomy, no horns, no 3D render, no photorealism, vertical 9:16 composition"
 )
 
 
@@ -393,10 +401,12 @@ def render_reel(category: str, script: dict) -> None:
     sound_mood = pick_sound_mood(category, script.get("sound_mood", ""))
     print(f"  [style] animation_style={animation_style} | sound_mood={sound_mood} | scenes={len(scenes)}")
 
-    # Lock ONE cohesive trendy 3D animated style across all scenes (no style jumping mid-story!)
+    # Lock ONE cohesive trendy 2D folk-cartoon style across all scenes (matches user reference!)
     art_style = LOCKED_ART_STYLE
     characters = script.get("characters", {}) or {}
     title = script.get("title") or script.get("topic") or "Divine Story"
+    display_title = (script.get("title_hinglish") or title).strip()
+    location_badge = (script.get("location_badge") or "").strip()
 
     temp_dir = Path("temp")
     temp_dir.mkdir(parents=True, exist_ok=True)
@@ -412,7 +422,7 @@ def render_reel(category: str, script: dict) -> None:
     )
     print(f"  [voice] Engine used: {voice_engine}")
 
-    # 2. Mix SFX & generate cohesive 3D animated scene visuals
+    # 2. Mix SFX & generate cohesive 2D folk-cartoon animated scene visuals
     raw_audios: list[SceneAudio] = []
     mixed_audio_paths: list[Path] = []
     image_paths: list[Path | None] = []
@@ -420,7 +430,7 @@ def render_reel(category: str, script: dict) -> None:
     valid_motions = ("zoom_in", "zoom_out", "pan_up", "pan_down")
 
     for i, (sc, voice_p) in enumerate(zip(scenes, voice_paths)):
-        print(f"[scene {i + 1}/{len(scenes)}] Generating cohesive 3D art (emotion={sc.get('emotion', 'dramatic')})...")
+        print(f"[scene {i + 1}/{len(scenes)}] Generating cohesive 2D folk-cartoon art (emotion={sc.get('emotion', 'dramatic')})...")
         mixed_p = temp_dir / f"audio_{i:02d}.mp3"
         img_p = temp_dir / f"img_{i:02d}.png"
 
@@ -428,7 +438,10 @@ def render_reel(category: str, script: dict) -> None:
         _mix_scene_audio(voice_p, mixed_p, dur, i, sound_mood)
 
         clean_text = strip_audio_tags(sc["narration"])
-        raw_audios.append(SceneAudio(index=i, audio_path=mixed_p, duration=dur, text=clean_text))
+        caption_hinglish = strip_audio_tags(sc.get("caption_hinglish") or "") or clean_text
+        raw_audios.append(
+            SceneAudio(index=i, audio_path=mixed_p, duration=dur, text=clean_text, caption_text=caption_hinglish)
+        )
         mixed_audio_paths.append(mixed_p)
 
         char_names = sc.get("characters_in_scene", [])
@@ -527,13 +540,14 @@ def render_reel(category: str, script: dict) -> None:
         check=True,
     )
 
-    # 4. Build mood-matched word-by-word karaoke ASS Hindi captions
+    # 4. Build reference-matched Hinglish karaoke ASS captions & bold gold+white hook title
     build_ass_subtitles(
         scene_audios=raw_audios,
         out_path=temp_dir / "captions.ass",
         font_name=SUBTITLE_FONT,
-        title=title,
+        title=display_title,
         category=category,
+        badge_override=location_badge,
         width=VIDEO_WIDTH,
         height=VIDEO_HEIGHT,
     )

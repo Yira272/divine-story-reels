@@ -25,6 +25,23 @@ def _chunk_words(text: str, words_per_chunk: int = 4) -> list[list[str]]:
     return [words[i : i + words_per_chunk] for i in range(0, len(words), words_per_chunk)]
 
 
+# Reference-matched vibrant golden-yellow highlight (&H00BBGGRR& for #FFD633)
+REF_GOLD_BGR = "&H0033D6FF&"
+
+
+def _style_hook_title(title: str) -> str:
+    """Color leading key words golden-yellow and trailing words crisp white (matches reference banner)."""
+    words = [w for w in _clean(title).split() if w]
+    if not words:
+        return ""
+    if len(words) == 1:
+        return f"{{\\c{REF_GOLD_BGR}}}{words[0].upper()}"
+    split_at = max(1, len(words) - 1) if len(words) <= 3 else max(2, len(words) // 2 + 1)
+    gold_part = " ".join(words[:split_at]).upper()
+    white_part = " ".join(words[split_at:]).upper()
+    return f"{{\\c{REF_GOLD_BGR}}}{gold_part} {{\\c&H00FFFFFF&}}{white_part}"
+
+
 def build_ass_subtitles(
     *,
     scene_audios: list[Any],
@@ -32,13 +49,14 @@ def build_ass_subtitles(
     font_name: str,
     title: str,
     category: str = "cosmic",
+    badge_override: str = "",
     width: int = 1080,
     height: int = 1920,
 ) -> Path:
-    """Create a viral word-by-word karaoke .ass file for Hindi Reels via libass."""
+    """Create viral Hinglish/Hindi word-by-word karaoke .ass subtitles matching reference style."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     theme = THEMES.get(category, THEMES["cosmic"])
-    badge = theme.badge_label
+    badge = _clean(badge_override).upper() if badge_override and _clean(badge_override) else theme.badge_label
 
     header = f"""[Script Info]
 Title: {title}
@@ -51,30 +69,32 @@ PlayResY: {height}
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: ReelMain,{font_name},76,&H00FFFFFF,{theme.karaoke_bgr},&H00080614,&H99000000,-1,0,0,0,100,100,0,0,1,7,4,2,72,72,390,1
-Style: ReelHook,{font_name},52,&H00FFFFFF,{theme.karaoke_bgr},&H00120822,&HBB000000,-1,0,0,0,100,100,0,0,1,5,3,8,66,66,185,1
-Style: ReelBadge,{font_name},34,{theme.badge_bgr},&H00FFFFFF,&H000A0618,&HCC000000,-1,0,0,0,100,100,4,0,3,10,0,8,60,60,115,1
+Style: ReelMain,{font_name},72,&H00FFFFFF,{REF_GOLD_BGR},&H00080512,&HAA000000,-1,0,0,0,100,100,0,0,1,8,4,2,72,140,465,1
+Style: ReelHook,{font_name},62,&H00FFFFFF,{REF_GOLD_BGR},&H000B0618,&HBB000000,-1,0,0,0,100,100,1,0,1,8,4,8,72,120,175,1
+Style: ReelBadge,{font_name},30,{REF_GOLD_BGR},&H00FFFFFF,&H00120926,&HD0000000,-1,0,0,0,100,100,3,0,3,9,0,8,60,60,106,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     lines = [header.rstrip()]
 
-    # Category pill badge visible subtly across the whole reel
     total_dur = sum(a.duration for a in scene_audios)
+    # Clean compact story-location / category pill near top bar
     lines.append(
-        f"Dialogue: 2,0:00:00.00,{_format_ass_time(total_dur)},ReelBadge,,0,0,0,,{{\\fad(250,400)}}✦ {badge} ✦"
+        f"Dialogue: 2,0:00:00.00,{_format_ass_time(total_dur)},ReelBadge,,0,0,0,,{{\\fad(250,400)}}{badge}"
     )
 
-    # Opening hook title card (first 4 seconds)
-    safe_title = _clean(title)
-    lines.append(
-        f"Dialogue: 1,0:00:00.00,{_format_ass_time(min(4.0, total_dur))},ReelHook,,0,0,0,,{{\\fad(220,480)\\fscx105\\fscy105\\t(0,220,\\fscx100\\fscy100)}}{safe_title}"
-    )
+    # Viral bold yellow+white opening hook title (first 4.2s, no harsh background rectangle)
+    styled_title = _style_hook_title(title)
+    if styled_title:
+        lines.append(
+            f"Dialogue: 1,0:00:00.00,{_format_ass_time(min(4.2, total_dur))},ReelHook,,0,0,0,,{{\\fad(220,450)\\fscx106\\fscy106\\t(0,220,\\fscx100\\fscy100)}}{styled_title}"
+        )
 
     cursor = 0.0
     for sa in scene_audios:
-        chunks = _chunk_words(sa.text, words_per_chunk=4)
+        display_text = (getattr(sa, "caption_text", "") or sa.text).strip()
+        chunks = _chunk_words(display_text, words_per_chunk=4)
         if not chunks:
             cursor += sa.duration
             continue
@@ -91,13 +111,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     if w_idx_global == len(all_words) - 1
                     else cursor + sa.duration * (sum(weights[: w_idx_global + 1]) / total_w)
                 )
-                # Build phrase line with active word highlighted golden yellow & popped larger
                 rendered_parts = []
                 for j, raw_w in enumerate(ch):
                     cw = _clean(raw_w)
                     if j == local_i:
                         rendered_parts.append(
-                            f"{{\\c{theme.karaoke_bgr}\\fscx115\\fscy115\\t(0,110,\\fscx106\\fscy106)}}{cw}{{\\rReelMain}}"
+                            f"{{\\c{REF_GOLD_BGR}\\fscx110\\fscy110\\t(0,110,\\fscx103\\fscy103)}}{cw}{{\\rReelMain}}"
                         )
                     else:
                         rendered_parts.append(cw)
