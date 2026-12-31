@@ -32,8 +32,9 @@ import requests
 from google import genai
 from gtts import gTTS
 
+from src.audio_designer import generate_story_soundtrack, pick_sound_mood
 from src.subtitles import build_ass_subtitles
-from src.vfx_engine import render_animated_scene_clip
+from src.vfx_engine import pick_animation_style, render_animated_scene_clip
 
 # Secrets from GitHub Actions (exact existing names)
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
