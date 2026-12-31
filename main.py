@@ -35,6 +35,7 @@ from gtts import gTTS
 from src.audio_designer import generate_story_soundtrack, pick_sound_mood
 from src.subtitles import build_ass_subtitles
 from src.vfx_engine import pick_animation_style, render_animated_scene_clip
+from src.voice_engine import strip_audio_tags, synthesize_story_voices
 
 # Secrets from GitHub Actions (exact existing names)
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -173,21 +174,23 @@ STRICT CHARACTER MATCH RULE:
 - Yamaraj, Yamdoot, Shani, Mahadev aur sabhi Hindu deities/beings ko HAMESHA authentic regal ancient Indian look do (golden mukut, silk dhoti, tilak, gada/pasha/trishul, calm commanding expression). KABHI bhi horns, fangs, red demon eyes, ya spiky Western devil armor mat describe karo!
 - "image_prompt" me dramatic scene action likho — koi random monster ya Western fantasy armor mat add karo.
 
-VIRAL FORMULA (6 scenes, ~32-45 sec):
-1. Scene 1: Scroll-stopping shock/curiosity hook (zero intro).
-2. Scene 2-3: Suspense / cosmic or mythological buildup.
-3. Scene 4-5: Mind-blowing reveal / twist / moral lesson.
-4. Last Scene: Thought-provoking question inviting comments ('हाँ' या 'ना' / riddle answer / 'हर हर महादेव').
+COMPLETE STORY FORMULA (8 to 10 scenes, ~65-95 seconds — NEVER rush or cut the story short!):
+1. Scene 1 (emotion: "hook"): Scroll-stopping shock/curiosity hook (zero intro).
+2. Scene 2 (emotion: "awe" or "calm"): Setting, era, and main character introduction.
+3. Scene 3-4 (emotion: "suspense"): Rising conflict, mystery, or cosmic scale.
+4. Scene 5-6 (emotion: "intense" or "emotional"): Turning point, sacrifice, or heated confrontation.
+5. Scene 7-8 (emotion: "dramatic" or "sad"): Climax, twist, or goosebump-inducing reveal.
+6. Final Scene (emotion: "calm" or "awe"): COMPLETE resolution + unforgettable moral lesson + engaging comment question ('हाँ' या 'ना' / riddle answer / 'हर हर महादेव').
 
-LANGUAGE:
-- "title": Short catchy Hindi Devanagari title (max 8 words).
-- "narration": Crisp, dramatic Devanagari Hindi (1-2 short lines, 12-20 words per scene) easy for MadhurNeural deep voiceover.
-- "caption": Viral Hinglish hook + suspense + comment question + 6-8 relevant hashtags.
+HUMAN VOICEOVER & EMOTION RULE:
+- "narration": Write natural, warm, emotional Devanagari Hindi like a REAL Indian master storyteller speaking to a friend late at night — NOT stiff robotic textbook Hindi!
+- Use natural spoken pauses (`...`, `—`), dramatic rhetorical questions (`?`), and heartfelt emphasis (`!`).
+- Each scene narration: 16 to 28 Hindi words (2 crisp emotional sentences so the whole 8-10 scene story lands cleanly around 65-95 seconds).
+- DO NOT write [brackets] or <tags> inside "narration"; put the feeling ONLY in the "emotion" field!
+- Valid "emotion" values: hook, dramatic, suspense, whisper, intense, awe, sad, emotional, calm.
 
-ART STYLE (pick 1):
-1. "Trendy modern 2D Indian graphic novel illustration, bold clean ink outlines, rich warm cinematic lighting, stylized expressive faces, vibrant saffron-gold and deep indigo palette"
-2. "Cinematic stylized 2D digital storybook painting, dramatic golden rim-lighting, painterly textures, regal authentic Indian epic costumes, deep cosmic atmosphere"
-3. "Traditional Indian mythological Patachitra folk art blended with glowing cosmic nebula lighting, ornate gold jewelry, dramatic depth"
+LOCKED TRENDY VISUAL STYLE (use THIS exact consistent style for EVERY scene — do NOT mix realistic painting with cartoon!):
+"Trendy stylized 3D animated Indian epic film still, cohesive Pixar-meets-mythology character design, expressive lifelike eyes, smooth cinematic shading, ornate authentic gold Indian jewelry and silk attire, dramatic volumetric rim lighting, deep rich color grading, vertical 9:16 composition"
 
 Return STRICT JSON only (no markdown fences):
 {{
@@ -195,16 +198,17 @@ Return STRICT JSON only (no markdown fences):
   "title": "Short catchy Devanagari Hindi title",
   "animation_style": "One of: cosmic_nebula, sacred_fire, mystic_horror, divine_radiance",
   "sound_mood": "One of: cosmic_synth, epic_war, dark_mystery, divine_devotional",
-  "art_style": "Exact chosen art style from list",
+  "art_style": "Trendy stylized 3D animated Indian epic film still, cohesive Pixar-meets-mythology character design, expressive lifelike eyes, smooth cinematic shading, ornate authentic gold Indian jewelry and silk attire, dramatic volumetric rim lighting, deep rich color grading, vertical 9:16 composition",
   "characters": {{
-    "CharacterName": "exact accurate visual description"
+    "CharacterName": "exact accurate visual description (same age, face, crown, attire across ALL scenes)"
   }},
   "caption": "Viral Hinglish caption ending with comment question + 6-8 hashtags",
   "scenes": [
     {{
-      "narration": "1-2 short dramatic Devanagari Hindi lines with ! ? ...",
+      "narration": "Natural emotional Devanagari Hindi storytelling lines with pauses ... — ! ?",
+      "emotion": "dramatic",
       "characters_in_scene": ["CharacterName"],
-      "image_prompt": "Only the scene action, pose, expression, lighting and background setting",
+      "image_prompt": "Only the scene action, pose, facial expression, camera framing and background setting",
       "motion": "zoom_in"
     }}
   ]
@@ -339,40 +343,55 @@ def _mix_scene_audio(voice_path: Path, out_audio: Path, duration: float, scene_i
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+LOCKED_ART_STYLE = (
+    "Trendy stylized 3D animated Indian epic film still, cohesive Pixar-meets-mythology character design, "
+    "expressive lifelike eyes, smooth cinematic shading, ornate authentic gold Indian jewelry and silk attire, "
+    "dramatic volumetric rim lighting, deep rich color grading, vertical 9:16 composition"
+)
+
+
 def render_reel(category: str, script: dict) -> None:
     scenes = script["scenes"]
     animation_style = pick_animation_style(category, script.get("animation_style", ""))
     sound_mood = pick_sound_mood(category, script.get("sound_mood", ""))
-    print(f"  [style] animation_style={animation_style} | sound_mood={sound_mood}")
+    print(f"  [style] animation_style={animation_style} | sound_mood={sound_mood} | scenes={len(scenes)}")
 
-    art_style = script.get(
-        "art_style",
-        "Trendy modern 2D Indian graphic novel illustration, bold clean ink outlines, rich warm cinematic lighting, vibrant saffron-gold and deep indigo palette",
-    )
+    # Lock ONE cohesive trendy 3D animated style across all scenes (no style jumping mid-story!)
+    art_style = LOCKED_ART_STYLE
     characters = script.get("characters", {}) or {}
     title = script.get("title") or script.get("topic") or "Divine Story"
 
     temp_dir = Path("temp")
     temp_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Generate voiceovers + images for all scenes
+    # 1. Generate consistent, emotionally expressive, studio-warm Hindi voiceovers for all scenes
+    voice_paths, voice_engine = synthesize_story_voices(
+        scenes=scenes,
+        temp_dir=temp_dir,
+        elevenlabs_api_key=ELEVENLABS_API_KEY,
+        elevenlabs_voice_id=ELEVENLABS_VOICE_ID,
+        gemini_api_key=GEMINI_API_KEY,
+        edge_voice=os.environ.get("EDGE_TTS_VOICE", "hi-IN-MadhurNeural"),
+    )
+    print(f"  [voice] Engine used: {voice_engine}")
+
+    # 2. Mix SFX & generate cohesive 3D animated scene visuals
     raw_audios: list[SceneAudio] = []
     mixed_audio_paths: list[Path] = []
     image_paths: list[Path | None] = []
     is_procedural_flags: list[bool] = []
     valid_motions = ("zoom_in", "zoom_out", "pan_up", "pan_down")
 
-    for i, sc in enumerate(scenes):
-        print(f"[scene {i + 1}/{len(scenes)}] Generating voice & art...")
-        voice_p = temp_dir / f"voice_{i:02d}.mp3"
+    for i, (sc, voice_p) in enumerate(zip(scenes, voice_paths)):
+        print(f"[scene {i + 1}/{len(scenes)}] Generating cohesive 3D art (emotion={sc.get('emotion', 'dramatic')})...")
         mixed_p = temp_dir / f"audio_{i:02d}.mp3"
         img_p = temp_dir / f"img_{i:02d}.png"
 
-        generate_voice(sc["narration"], voice_p)
-        dur = get_duration(voice_p) + 0.18
+        dur = get_duration(voice_p) + 0.24
         _mix_scene_audio(voice_p, mixed_p, dur, i, sound_mood)
 
-        raw_audios.append(SceneAudio(index=i, audio_path=mixed_p, duration=dur, text=sc["narration"]))
+        clean_text = strip_audio_tags(sc["narration"])
+        raw_audios.append(SceneAudio(index=i, audio_path=mixed_p, duration=dur, text=clean_text))
         mixed_audio_paths.append(mixed_p)
 
         char_names = sc.get("characters_in_scene", [])
