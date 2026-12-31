@@ -53,6 +53,7 @@ DRY_RUN = os.environ.get("DRY_RUN", "false").strip().lower() in {"1", "true", "y
 
 USED_TOPICS_FILE = Path("used_topics.txt")
 CATEGORY_STATE_FILE = Path("category_state.json")
+STORY_MEMORY_FILE = Path("story_memory.json")
 OUT_VIDEO = Path("output.mp4")
 OUT_CAPTION = Path("caption.txt")
 
@@ -93,6 +94,36 @@ def get_used_topics() -> list[str]:
     if not USED_TOPICS_FILE.exists():
         return []
     return [line.strip() for line in USED_TOPICS_FILE.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def load_story_memory() -> list[dict]:
+    if not STORY_MEMORY_FILE.exists():
+        return []
+    try:
+        data = json.loads(STORY_MEMORY_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+def save_story_memory(script: dict, category: str) -> None:
+    history = load_story_memory()
+    first_scene = (script.get("scenes") or [{}])[0]
+    history.append(
+        {
+            "topic": str(script.get("topic", "")).strip(),
+            "category": category,
+            "hook_style": str(script.get("hook_style", "")).strip(),
+            "story_archetype": str(script.get("story_archetype", "")).strip(),
+            "sound_mood": str(script.get("sound_mood", "")).strip(),
+            "opening_hook": str(first_scene.get("caption_hinglish") or first_scene.get("narration", ""))[:90],
+            "next_improvement": str(script.get("next_improvement", "")).strip()[:180],
+        }
+    )
+    STORY_MEMORY_FILE.write_text(
+        json.dumps(history[-12:], ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
 
 
 def save_used_topic(topic: str, category: str) -> None:
@@ -154,6 +185,17 @@ def _validate_devanagari_script(data: dict) -> str | None:
 
 def generate_script(category: str) -> dict:
     used = get_used_topics()
+    memory = load_story_memory()
+    recent_hooks = [m.get("hook_style") for m in memory[-4:] if m.get("hook_style")]
+    recent_lessons = [m.get("next_improvement") for m in memory[-3:] if m.get("next_improvement")]
+    memory_block = ""
+    if recent_hooks or recent_lessons:
+        memory_block = (
+            "\nSELF-IMPROVING STORYTELLING MEMORY (level up over past reels!):\n"
+            f"- Avoid repeating these recent hook styles: {recent_hooks}\n"
+            f"- Apply these past self-critique lessons right now: {recent_lessons}\n"
+            "- Make THIS story sharper, more surprising, more emotional, and more visual than the last one!\n"
+        )
     guide = CATEGORY_GUIDES[category]
 
     if not GEMINI_API_KEY:
@@ -202,7 +244,7 @@ STRICT SCRIPT / ALPHABET RULE (ZERO EXCEPTIONS):
 ANTI-REPEAT RULE:
 - Koi bilkul NAYA, goosebumps dene wala topic chuno jo is list me bilkul na ho: {used[-30:]}.
 - Baar-baar "Curse of..." wali kahani mat chuno — aaj strictly **{category.upper()}** focus pe banao!
-
+{memory_block}
 STRICT CHARACTER MATCH RULE:
 - Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF usi character ka exact naam likho (jaise ["Hanuman"] ya ["Krishna", "Arjuna"]). Cosmic scene ho toh [].
 - "characters" object me har character ka exact accurate traditional Indian mythological look likho (age, skin tone, hair/beard, tilak, attire color, golden mukut/crown, weapon).
@@ -225,6 +267,9 @@ HUMAN VOICEOVER & VIRAL HINGLISH CAPTION RULE:
 - "title_hinglish": Ultra-short viral 3-4 word Roman-Hindi banner title (e.g. "BRAHMALOK KA SAFAR", "9 AA CHUKE...", "EK SHABD KI GALTI").
 - "location_badge": 1-2 word realm/location pill label (e.g. "BRAHMALOK", "VAIKUNTH", "KAILASH", "LANKA", "KURUKSHETRA").
 - Valid "emotion" values: hook, dramatic, suspense, whisper, intense, awe, sad, emotional, calm.
+- Valid "sfx_cue" values (pick the BEST sound for THAT exact scene action!): boom, whoosh, bell, thunder, shankh, heartbeat, riser, sparkle, none.
+- Valid "hook_style" values: shock_number, paradox_question, dialogue_drop, forbidden_secret, warning_omen, ironic_mistake.
+- Valid "story_archetype" values: cosmic_scale, sacrifice_twist, karma_secret, origin_legend, moral_dilemma, hidden_battle.
 
 LOCKED TRENDY VISUAL STYLE (use THIS exact consistent 2D Indian folk-cartoon vector style for EVERY scene — NO 3D render, NO photorealism, NO chibi baby faces!):
 "Stylish 2D modern Indian folk-cartoon vector illustration inspired by Amar Chitra Katha and sleek contemporary flat animation, bold clean dark ink outlines, graceful slender adult mythological proportions, serene oval faces with calm expressive eyes, ornate smooth rounded gold jeweled mukut crown (no curved side horns) and traditional silk attire, subtle warm gradients, glowing golden circular halo and radial sunburst light rays behind deities, rich painted storybook cosmic or palace or forest backdrop with floating sparkles and soft petals, vibrant jewel-toned color palette, vertical 9:16 composition"
@@ -235,6 +280,9 @@ Return STRICT JSON only (no markdown fences):
   "title": "छोटा आकर्षक देवनागरी हिंदी शीर्षक",
   "title_hinglish": "BRAHMALOK KA SAFAR",
   "location_badge": "BRAHMALOK",
+  "hook_style": "paradox_question",
+  "story_archetype": "cosmic_scale",
+  "next_improvement": "One crisp tip (max 20 words) to make the NEXT reel's storytelling even stronger",
   "animation_style": "One of: cosmic_nebula, sacred_fire, mystic_horror, divine_radiance",
   "sound_mood": "One of: cosmic_synth, epic_war, dark_mystery, divine_devotional",
   "art_style": "Stylish 2D modern Indian folk-cartoon vector illustration inspired by Amar Chitra Katha and sleek contemporary flat animation, bold clean dark ink outlines, graceful slender adult mythological proportions, serene oval faces with calm expressive eyes, ornate smooth rounded gold jeweled mukut crown (no curved side horns) and traditional silk attire, subtle warm gradients, glowing golden circular halo and radial sunburst light rays behind deities, rich painted storybook cosmic or palace or forest backdrop with floating sparkles and soft petals, vibrant jewel-toned color palette, vertical 9:16 composition",
@@ -247,6 +295,7 @@ Return STRICT JSON only (no markdown fences):
       "narration": "प्राकृतिक भावनात्मक देवनागरी हिंदी कहानी की पंक्तियाँ ... — ! ?",
       "caption_hinglish": "Natural viral Hinglish line matching narration ... ! ?",
       "emotion": "dramatic",
+      "sfx_cue": "thunder",
       "characters_in_scene": ["CharacterName"],
       "image_prompt": "Only the scene action, pose, facial expression, camera framing, golden arch/halo/sunburst and vibrant background setting",
       "motion": "zoom_in"
@@ -305,6 +354,8 @@ def generate_ai_image(prompt: str, art_style: str, out_path: Path) -> bool:
                     out_path.write_bytes(base64.b64decode(b64_img))
                     return True
             print(f"[visuals] CF FLUX attempt {attempt + 1}/3 returned {r.status_code}: {r.text[:160]}")
+            if r.status_code == 429 and "daily free allocation" in r.text.lower():
+                return False
         except Exception as exc:
             print(f"[visuals] CF FLUX attempt {attempt + 1}/3 error: {exc}")
         time.sleep(4)
@@ -553,18 +604,21 @@ def render_reel(category: str, script: dict) -> None:
         height=VIDEO_HEIGHT,
     )
 
-    # 5. Synthesize unique story-matched stereo music & transition SFX bed
+    # 5. Synthesize unique randomized story-matched stereo music & per-scene SFX bed
+    scene_sfx = [str(sc.get("sfx_cue", "")) for sc in scenes]
+    audio_seed = (int(time.time()) + sum(ord(ch) for ch in str(script.get("topic", "")))) % 99991
     story_bgm = generate_story_soundtrack(
         mood=sound_mood,
         total_duration=total_duration,
         scene_starts=scene_starts,
+        scene_sfx=scene_sfx,
         out_mp3=temp_dir / "story_soundtrack.mp3",
-        seed=int(time.time()) % 9973,
+        seed=audio_seed,
     )
 
     filter_complex = (
         "[0:v]ass=captions.ass[vout];"
-        "[2:a]volume=0.30,apad[bgm];"
+        "[2:a]volume=0.32,apad[bgm];"
         "[1:a]volume=1.0[vo];"
         "[vo][bgm]amix=inputs=2:duration=first:normalize=0[aout]"
     )
@@ -600,9 +654,10 @@ def main() -> None:
     OUT_CAPTION.write_text(script["caption"].strip() + "\n", encoding="utf-8")
     if not DRY_RUN:
         save_used_topic(script["topic"], category)
-        print("[4/4] Saved topic to used_topics.txt & category_state.json")
+        save_story_memory(script, category)
+        print("[4/4] Saved topic, category_state.json & story_memory.json")
     else:
-        print("[4/4] DRY_RUN=true — skipping used_topics.txt update.")
+        print("[4/4] DRY_RUN=true — skipping used_topics.txt & story_memory.json update.")
 
 
 if __name__ == "__main__":
