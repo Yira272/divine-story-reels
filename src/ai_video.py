@@ -254,15 +254,18 @@ def _format_ai_clip_for_reel(
     fade_out_st = max(0.0, duration - 0.22)
 
     # Mask the sliding fill bar cleanly inside [bar_x..bar_x+bar_w] using split+crop+overlay (no seam!)
+    # Plus brief CapCut-style RGB split flash on scene entry (0 -> 0.22s)
     filter_complex = (
         f"[0:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
-        f"crop={width}:{height},fps={fps},format=yuv420p[vid];"
+        f"crop={width}:{height},fps={fps},format=yuv420p,"
+        f"rgbashift=rh=12:bh=-12:enable='lt(t\\,0.20)',"
+        f"eq=brightness='0.28*max(0\\,1-t/0.22)':contrast='1+0.06*max(0\\,1-t/0.22)':eval=frame[vid];"
         f"[vid]drawbox=x={bar_x}:y={bar_y}:w={bar_w}:h={bar_h}:color=white@0.25:t=fill,split=2[b1][b2];"
         f"[b1]crop={bar_w}:{bar_h}:{bar_x}:{bar_y}[track_bg];"
         f"color=c={hex_bar}:s={bar_w}x{bar_h}:r={fps}:d={duration:.3f}[fill_src];"
         f"[track_bg][fill_src]overlay=x='-{bar_w}+{bar_w}*min(1\\,{p0:.4f}+{pdur:.4f}*t/{max(0.1, duration):.4f})':y=0[track_done];"
         f"[b2][track_done]overlay=x={bar_x}:y={bar_y},"
-        f"fade=t=in:st=0:d=0.18,fade=t=out:st={fade_out_st:.3f}:d=0.22[vout]"
+        f"fade=t=out:st={fade_out_st:.3f}:d=0.22[vout]"
     )
     cmd = [
         "ffmpeg", "-y",

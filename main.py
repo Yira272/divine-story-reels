@@ -219,15 +219,15 @@ COMPLETE STORY FORMULA (EXACTLY 8 to 10 scenes, ~65-95 seconds — poetic, goose
 
 HUMAN VOICEOVER & VIRAL HINGLISH CAPTION RULE:
 - "narration": Write natural, poetic, emotional Devanagari Hindi (देवनागरी हिंदी) like a master Indian storyteller whispering a grand cosmic tale — with dramatic pauses (`...`, `—`), questions (`?`), and emphasis (`!`).
-- Each scene narration: 20 to 30 Hindi words (2-3 crisp flowing sentences so the whole 8-10 scene story lands cleanly around 65-95 seconds).
+- Each scene narration: 28 to 38 Hindi words (2-3 rich emotional sentences so the whole 8-10 scene story lands cleanly around 55-80 seconds even with brisk voice pacing).
 - DO NOT write [brackets] or <tags> inside "narration"; put the feeling ONLY in the "emotion" field!
 - "caption_hinglish": Exact natural Roman-Hindi (Hinglish) transliteration of "narration" with `...` pauses preserved (e.g. "Krishna muskuraaye... aur aasmaan bhar gaya..."), NO Devanagari, NO emojis — this is shown on screen!
 - "title_hinglish": Ultra-short viral 3-4 word Roman-Hindi banner title (e.g. "BRAHMALOK KA SAFAR", "9 AA CHUKE...", "EK SHABD KI GALTI").
 - "location_badge": 1-2 word realm/location pill label (e.g. "BRAHMALOK", "VAIKUNTH", "KAILASH", "LANKA", "KURUKSHETRA").
 - Valid "emotion" values: hook, dramatic, suspense, whisper, intense, awe, sad, emotional, calm.
 
-LOCKED TRENDY VISUAL STYLE (use THIS exact consistent 2D Indian folk-cartoon vector style for EVERY scene — NO 3D render, NO photorealism!):
-"Charming stylized 2D modern Indian folk-cartoon vector illustration inspired by Amar Chitra Katha and sleek flat digital animation, bold clean dark ink outlines, cute expressive simplified faces with large serene eyes, ornate flat-shaded gold jeweled mukut crown and traditional silk attire, subtle warm gradients, glowing golden circular halo and radial sunburst light rays behind deities, rich painted storybook cosmic or palace or forest backdrop with floating sparkles and soft petals, vibrant jewel-toned color palette, vertical 9:16 composition"
+LOCKED TRENDY VISUAL STYLE (use THIS exact consistent 2D Indian folk-cartoon vector style for EVERY scene — NO 3D render, NO photorealism, NO chibi baby faces!):
+"Stylish 2D modern Indian folk-cartoon vector illustration inspired by Amar Chitra Katha and sleek contemporary flat animation, bold clean dark ink outlines, graceful slender adult mythological proportions, serene oval faces with calm expressive eyes, ornate smooth rounded gold jeweled mukut crown (no curved side horns) and traditional silk attire, subtle warm gradients, glowing golden circular halo and radial sunburst light rays behind deities, rich painted storybook cosmic or palace or forest backdrop with floating sparkles and soft petals, vibrant jewel-toned color palette, vertical 9:16 composition"
 
 Return STRICT JSON only (no markdown fences):
 {{
@@ -237,7 +237,7 @@ Return STRICT JSON only (no markdown fences):
   "location_badge": "BRAHMALOK",
   "animation_style": "One of: cosmic_nebula, sacred_fire, mystic_horror, divine_radiance",
   "sound_mood": "One of: cosmic_synth, epic_war, dark_mystery, divine_devotional",
-  "art_style": "Charming stylized 2D modern Indian folk-cartoon vector illustration inspired by Amar Chitra Katha and sleek flat digital animation, bold clean dark ink outlines, cute expressive simplified faces with large serene eyes, ornate flat-shaded gold jeweled mukut crown and traditional silk attire, subtle warm gradients, glowing golden circular halo and radial sunburst light rays behind deities, rich painted storybook cosmic or palace or forest backdrop with floating sparkles and soft petals, vibrant jewel-toned color palette, vertical 9:16 composition",
+  "art_style": "Stylish 2D modern Indian folk-cartoon vector illustration inspired by Amar Chitra Katha and sleek contemporary flat animation, bold clean dark ink outlines, graceful slender adult mythological proportions, serene oval faces with calm expressive eyes, ornate smooth rounded gold jeweled mukut crown (no curved side horns) and traditional silk attire, subtle warm gradients, glowing golden circular halo and radial sunburst light rays behind deities, rich painted storybook cosmic or palace or forest backdrop with floating sparkles and soft petals, vibrant jewel-toned color palette, vertical 9:16 composition",
   "characters": {{
     "CharacterName": "exact accurate 2D folk-cartoon character description (same age, skin tone, face, crown, attire across ALL scenes)"
   }},
@@ -387,11 +387,12 @@ def _mix_scene_audio(voice_path: Path, out_audio: Path, duration: float, scene_i
 
 
 LOCKED_ART_STYLE = (
-    "Charming stylized 2D modern Indian folk-cartoon vector illustration inspired by Amar Chitra Katha "
-    "and sleek flat digital animation, bold clean dark ink outlines, cute expressive simplified faces with large serene eyes, "
-    "ornate flat-shaded gold jeweled mukut crown and traditional silk attire, subtle warm gradients, "
-    "glowing golden circular halo and radial sunburst light rays, rich painted storybook backdrop with floating sparkles, "
-    "vibrant jewel-toned color palette, natural human anatomy, no horns, no 3D render, no photorealism, vertical 9:16 composition"
+    "Stylish 2D modern Indian folk-cartoon vector illustration inspired by Amar Chitra Katha "
+    "and sleek contemporary flat animation, bold clean dark ink outlines, graceful slender adult mythological proportions, "
+    "serene oval faces with calm expressive eyes, ornate smooth rounded gold jeweled mukut crown (no curved side horns) "
+    "and traditional silk attire, subtle warm gradients, glowing golden circular halo and radial sunburst light rays, "
+    "rich painted storybook backdrop with floating sparkles, vibrant jewel-toned color palette, "
+    "natural adult anatomy, no chibi, no toddler look, no horns, no 3D render, no photorealism, vertical 9:16 composition"
 )
 
 

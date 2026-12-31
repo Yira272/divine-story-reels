@@ -451,46 +451,70 @@ def render_animated_scene_clip(
             p = i / max(1, frames - 1)
             global_p = min(1.0, (start_offset + t) / max(0.1, total_duration))
 
-            # 1. Style-tailored kinetic camera curve
+            # 1. Alight Motion / CapCut keyframe graph editor curve (fast snap-in, silky hold, dynamic whip-out)
             ease = 0.5 - 0.5 * math.cos(p * math.pi)
-            impact = math.exp(-t * 6.0) * (15.0 if style == "sacred_fire" else 8.0)
-            if motion == "zoom_out":
-                scale_shift = (1.0 - ease) * 0.92
-                dx = math.sin(t * 0.45 + seed) * max_dx * 0.28
-                dy = (0.5 - ease) * max_dy * 0.35
-            elif motion == "pan_up":
-                scale_shift = 0.45
-                dx = math.sin(t * 0.4 + seed) * max_dx * 0.30
-                dy = (1.0 - ease) * max_dy * 0.72 - max_dy * 0.36
-            elif motion == "pan_down":
-                scale_shift = 0.45
-                dx = math.cos(t * 0.4 + seed) * max_dx * 0.30
-                dy = (ease - 0.5) * max_dy * 0.72
-            else:
-                scale_shift = ease * 0.92
-                dx = math.sin(t * 0.5 + seed) * max_dx * 0.25
-                dy = (ease - 0.5) * max_dy * 0.32
+            snap_in = 1.0 - (1.0 - min(1.0, t / 0.42)) ** 3.2
+            exit_p = max(0.0, (t - (duration - 0.28)) / 0.28)
+            whip_out = exit_p**2.6
+            beat_pulse = 0.024 * (max(0.0, math.sin(t * math.pi * 1.25)) ** 4)
+            impact = math.exp(-t * 7.0) * (20.0 if style == "sacred_fire" else 13.0)
 
-            crop_boost = 0.04 if style == "sacred_fire" else 0.025
-            crop_scale = 1.0 - 0.11 * scale_shift - crop_boost * math.exp(-t * 5.0)
+            if motion == "zoom_out":
+                scale_shift = (1.0 - ease) * 0.88 + 0.14 * (1.0 - snap_in)
+                dx = math.sin(t * 0.65 + seed) * max_dx * 0.34
+                dy = (0.5 - ease) * max_dy * 0.38
+                roll_deg = (1.0 - snap_in) * (-2.6 if seed % 2 == 0 else 2.6) + math.sin(t * 0.85 + seed) * 0.9
+            elif motion == "pan_up":
+                scale_shift = 0.42 + 0.18 * whip_out
+                dx = math.sin(t * 0.58 + seed) * max_dx * 0.34
+                dy = (1.0 - ease) * max_dy * 0.78 - max_dy * 0.39
+                roll_deg = math.sin(t * 0.72 + seed) * 1.0
+            elif motion == "pan_down":
+                scale_shift = 0.42 + 0.18 * whip_out
+                dx = math.cos(t * 0.58 + seed) * max_dx * 0.34
+                dy = (ease - 0.5) * max_dy * 0.78
+                roll_deg = math.cos(t * 0.72 + seed) * 1.0
+            else:
+                scale_shift = ease * 0.85 + 0.22 * whip_out
+                dx = math.sin(t * 0.68 + seed) * max_dx * 0.30
+                dy = (ease - 0.5) * max_dy * 0.36
+                roll_deg = (1.0 - snap_in) * (2.4 if seed % 2 == 0 else -2.4) + math.sin(t * 0.8 + seed) * 0.85
+
+            # Zoom-punch + beat bounce + exit speed-ramp zoom
+            crop_boost = (0.065 if style == "sacred_fire" else 0.048) * math.exp(-t * 5.8)
+            crop_scale = max(0.76, 0.98 - 0.115 * scale_shift - crop_boost - beat_pulse - 0.055 * whip_out)
             cw = int(min(ov_w, max(rw, round(ov_w * crop_scale))))
             ch = int(min(ov_h, max(rh, round(ov_h * crop_scale))))
             if ch * rw > cw * rh:
                 ch = int(round(cw * rh / rw))
             else:
                 cw = int(round(ch * rw / rh))
-            x0 = int(np.clip((ov_w - cw) / 2 + dx + impact * math.sin(t * 34.0) * 0.35, 0, ov_w - cw))
-            y0 = int(np.clip((ov_h - ch) / 2 + dy + impact * math.cos(t * 29.0) * 0.28, 0, ov_h - ch))
+            shake_x = impact * math.sin(t * 42.0) * 0.45
+            shake_y = impact * math.cos(t * 35.0) * 0.36
+            x0 = int(np.clip((ov_w - cw) / 2 + dx + shake_x, 0, ov_w - cw))
+            y0 = int(np.clip((ov_h - ch) / 2 + dy + shake_y, 0, ov_h - ch))
 
-            crop = backdrop[y0 : y0 + ch, x0 : x0 + cw]
-            frame = np.asarray(
-                Image.fromarray(crop.astype(np.uint8), "RGB").resize((rw, rh), Image.Resampling.BILINEAR),
-                dtype=np.float32,
-            )
+            crop_img = Image.fromarray(backdrop[y0 : y0 + ch, x0 : x0 + cw].astype(np.uint8), "RGB")
+            if abs(roll_deg) > 0.12:
+                # Subtle Alight Motion tilt-swing (tiny zoom-up hides rotated corners completely)
+                rot_img = crop_img.rotate(roll_deg, resample=Image.Resampling.BILINEAR)
+                pad_x = int(round(rot_img.width * 0.032))
+                pad_y = int(round(rot_img.height * 0.032))
+                if rot_img.width > pad_x * 2 + 16 and rot_img.height > pad_y * 2 + 16:
+                    crop_img = rot_img.crop((pad_x, pad_y, rot_img.width - pad_x, rot_img.height - pad_y))
+            frame = np.asarray(crop_img.resize((rw, rh), Image.Resampling.BILINEAR), dtype=np.float32)
+
+            # CapCut/Alight Motion signature RGB chromatic split glitch on scene entry (0 -> 0.24s)
+            if t < 0.24:
+                split_px = int(round(((1.0 - t / 0.24) ** 2.0) * (10 if style == "sacred_fire" else 7)))
+                if split_px >= 1:
+                    r_ch = np.roll(frame[:, :, 0], split_px, axis=1)
+                    b_ch = np.roll(frame[:, :, 2], -split_px, axis=1)
+                    frame[:, :, 0] = frame[:, :, 0] * 0.45 + r_ch * 0.55
+                    frame[:, :, 2] = frame[:, :, 2] * 0.45 + b_ch * 0.55
 
             # 2. Style-specific atmosphere tint / flicker / lightning
             if style == "sacred_fire":
-                # Subtle warm fire flicker pulsing luminance
                 flicker = 1.0 + 0.055 * math.sin(t * 11.5) * math.cos(t * 4.7)
                 frame[:, :, 0] = np.clip(frame[:, :, 0] * flicker + 6.0, 0, 255)
                 frame[:, :, 1] = np.clip(frame[:, :, 1] * (0.98 + 0.04 * math.sin(t * 11.5)), 0, 255)
@@ -499,14 +523,13 @@ def render_animated_scene_clip(
                 rolled = np.roll(mist_band, shift, axis=1)
                 a = rolled[:, :, 3:4] / 255.0 * 0.55
                 np.clip(frame + rolled[:, :, :3] * a, 0.0, 255.0, out=frame)
-                # Subtle eerie lightning pulse every ~4.5s
                 lt = (t + (seed % 5) * 0.7) % 4.5
                 if lt < 0.16:
                     bolt = ((1.0 - lt / 0.16) ** 2.4) * 0.42
                     np.clip(frame + np.array([180.0, 215.0, 255.0], dtype=np.float32) * bolt, 0, 255, out=frame)
 
             # 3. Rotating god-rays & optional mandala
-            ray_speed = 9.5 if style == "divine_radiance" else 6.0
+            ray_speed = 11.0 if style == "divine_radiance" else 7.2
             ray_rot = god_rays.rotate((t * ray_speed + seed * 1.7) % 360.0, resample=Image.Resampling.BILINEAR)
             _blend_rgba_patch(frame, ray_rot, center_x, center_y, rays_alpha * (0.78 + 0.22 * math.sin(t * 1.8)))
 
@@ -527,8 +550,8 @@ def render_animated_scene_clip(
 
             # 5. Live particles
             for pt in particles:
-                px = (pt["x"] + pt["vx_drift"] * 0.5 * t + math.sin(t * pt["freq"] + pt["phase"]) * (pt["vx_amp"] * 0.5)) % rw
-                py = (pt["y"] + (pt["vy"] * 0.5) * t) % rh
+                px = (pt["x"] + pt["vx_drift"] * 0.55 * t + math.sin(t * pt["freq"] + pt["phase"]) * (pt["vx_amp"] * 0.55)) % rw
+                py = (pt["y"] + (pt["vy"] * 0.55) * t) % rh
                 twinkle = 0.60 + 0.40 * math.sin(t * pt["twinkle_freq"] + pt["phase"])
                 _blend_sprite(frame, sprites[pt["kind"]], px, py, pt["base_alpha"] * twinkle)
 
@@ -536,19 +559,31 @@ def render_animated_scene_clip(
             if style in {"sacred_fire", "divine_radiance", "cosmic_nebula"}:
                 _draw_shockwave_ring(frame, center_x, center_y, t, theme.gold)
 
-            # 7. Contrast vignette
+            # 7. Subtle CapCut diagonal light-leak sweep passing across frame
+            sweep_pos = ((t * 0.32 + (seed % 5) * 0.21) % 2.4) - 0.5
+            if -0.2 < sweep_pos < 1.2:
+                yy_s = np.linspace(0.0, 1.0, rh, dtype=np.float32)[:, None]
+                xx_s = np.linspace(0.0, 1.0, rw, dtype=np.float32)[None, :]
+                band = np.exp(-(((xx_s * 0.8 + yy_s * 0.45 - sweep_pos) / 0.14) ** 2)) * 0.14
+                for c in range(3):
+                    frame[:, :, c] = np.clip(frame[:, :, c] + band * theme.gold[c], 0.0, 255.0)
+
+            # 8. Contrast vignette
             frame *= vignette
 
-            # 8. Mood-tinted transition flash flare + clean fade-out
+            # 9. Mood-tinted transition flash flare + clean whip-exit glow fade
             if t < 0.28:
-                flash = ((1.0 - t / 0.28) ** 2.3) * (0.58 if style == "sacred_fire" else 0.46)
+                flash = ((1.0 - t / 0.28) ** 2.2) * (0.62 if style == "sacred_fire" else 0.50)
                 tint = np.array(theme.gold, dtype=np.float32)
                 np.clip(frame + tint * flash, 0, 255, out=frame)
+            if whip_out > 0.02:
+                tint = np.array(theme.gold, dtype=np.float32)
+                np.clip(frame + tint * (whip_out * 0.28), 0, 255, out=frame)
             rem = duration - t
-            if rem < 0.20:
-                frame *= max(0.0, rem / 0.20)
+            if rem < 0.18:
+                frame *= max(0.0, rem / 0.18)
 
-            # 9. Mood-matched sleek top retention progress bar
+            # 10. Mood-matched sleek top retention progress bar
             bar_y0, bar_y1, bar_x0, bar_x1 = 38, 43, 36, rw - 36
             frame[bar_y0:bar_y1, bar_x0:bar_x1] = frame[bar_y0:bar_y1, bar_x0:bar_x1] * 0.35 + 40.0
             fill_x1 = bar_x0 + int(round((bar_x1 - bar_x0) * global_p))
