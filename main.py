@@ -168,7 +168,8 @@ ANTI-REPEAT RULE:
 
 STRICT CHARACTER MATCH RULE:
 - Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF usi character ka exact naam likho (jaise ["Hanuman"] ya ["Krishna", "Arjuna"]). Cosmic scene ho toh [].
-- "characters" object me har character ka exact accurate traditional Indian mythological look likho (age, skin tone, hair/beard, tilak, attire color, crown, weapon).
+- "characters" object me har character ka exact accurate traditional Indian mythological look likho (age, skin tone, hair/beard, tilak, attire color, golden mukut/crown, weapon).
+- Yamaraj, Yamdoot, Shani, Mahadev aur sabhi Hindu deities/beings ko HAMESHA authentic regal ancient Indian look do (golden mukut, silk dhoti, tilak, gada/pasha/trishul, calm commanding expression). KABHI bhi horns, fangs, red demon eyes, ya spiky Western devil armor mat describe karo!
 - "image_prompt" me dramatic scene action likho — koi random monster ya Western fantasy armor mat add karo.
 
 VIRAL FORMULA (6 scenes, ~32-45 sec):

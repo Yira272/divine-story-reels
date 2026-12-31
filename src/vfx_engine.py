@@ -388,10 +388,10 @@ def render_animated_scene_clip(
     }
     particles = _init_particles(82, rw, rh, seed + 91)
 
-    # Layer opacity tuned lower over real AI images so artwork stays the hero
-    mandala_alpha = 0.86 if is_procedural else 0.24
-    rays_alpha = 0.85 if is_procedural else 0.42
-    orb_alpha = 0.92 if is_procedural else 0.32
+    # Layer opacity tuned cleanly over real AI images so character faces stay crisp (no lines over faces)
+    mandala_alpha = 0.86 if is_procedural else 0.0
+    rays_alpha = 0.85 if is_procedural else 0.30
+    orb_alpha = 0.92 if is_procedural else 0.22
     center_y = int(rh * 0.385)
     center_x = rw // 2
 
