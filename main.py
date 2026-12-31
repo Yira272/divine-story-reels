@@ -32,17 +32,21 @@ import requests
 from google import genai
 from gtts import gTTS
 
+from src.ai_video import DEFAULT_MODEL as DEFAULT_FAL_MODEL, choose_ai_video_scenes, generate_ai_video_clip
 from src.audio_designer import generate_story_soundtrack, pick_sound_mood
 from src.subtitles import build_ass_subtitles
 from src.vfx_engine import pick_animation_style, render_animated_scene_clip
 from src.voice_engine import strip_audio_tags, synthesize_story_voices
 
-# Secrets from GitHub Actions (exact existing names)
+# Secrets from GitHub Actions (exact existing names + optional FAL_KEY for moving characters)
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 CF_ACCOUNT_ID = os.environ.get("CF_ACCOUNT_ID", "").strip()
 CF_API_TOKEN = os.environ.get("CF_API_TOKEN", "").strip()
 ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY", "").strip()
 ELEVENLABS_VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID", "").strip()
+FAL_KEY = os.environ.get("FAL_KEY", "").strip()
+FAL_VIDEO_MODEL = os.environ.get("FAL_VIDEO_MODEL", DEFAULT_FAL_MODEL).strip()
+AI_VIDEO_MODE = os.environ.get("AI_VIDEO_MODE", "hybrid").strip().lower()
 FORCE_CATEGORY = os.environ.get("FORCE_CATEGORY", "").strip().lower()
 DRY_RUN = os.environ.get("DRY_RUN", "false").strip().lower() in {"1", "true", "yes"}
 
@@ -412,7 +416,14 @@ def render_reel(category: str, script: dict) -> None:
 
     total_duration = sum(sa.duration for sa in raw_audios)
 
-    # 2. Render trendy story-matched 2.5D Live-VFX animated clips
+    # 2. Render clips: real AI moving-character video (fal.ai) on selected hybrid/full scenes,
+    #    with seamless automatic fallback to 2.5D Live-VFX on remaining or failed scenes.
+    ai_scenes = choose_ai_video_scenes(len(scenes), AI_VIDEO_MODE, bool(FAL_KEY))
+    if ai_scenes:
+        print(f"  [ai_video] mode={AI_VIDEO_MODE} | model={FAL_VIDEO_MODEL} | animating scenes={sorted(i + 1 for i in ai_scenes)}")
+    else:
+        print(f"  [ai_video] Disabled (FAL_KEY unset or AI_VIDEO_MODE={AI_VIDEO_MODE}) — using 2.5D Live-VFX for all scenes.")
+
     clip_paths: list[Path] = []
     scene_starts: list[float] = []
     cursor = 0.0
@@ -421,22 +432,44 @@ def render_reel(category: str, script: dict) -> None:
         motion = sc.get("motion", valid_motions[i % len(valid_motions)])
         if motion not in valid_motions:
             motion = valid_motions[i % len(valid_motions)]
-        print(f"  [vfx] Rendering {animation_style} scene {i + 1}/{len(scenes)} ({sa.duration:.1f}s, motion={motion})...")
-        render_animated_scene_clip(
-            image_path=img_p,
-            is_procedural=is_proc,
-            category=category,
-            motion=motion,
-            duration=sa.duration,
-            start_offset=cursor,
-            total_duration=total_duration,
-            out_clip=clip_p,
-            animation_style=animation_style,
-            width=VIDEO_WIDTH,
-            height=VIDEO_HEIGHT,
-            fps=VIDEO_FPS,
-            seed=211 + i * 43,
-        )
+
+        rendered_ai = False
+        if i in ai_scenes and img_p is not None and not is_proc:
+            rendered_ai = generate_ai_video_clip(
+                image_path=img_p,
+                prompt=sc["image_prompt"],
+                fal_key=FAL_KEY,
+                model_id=FAL_VIDEO_MODEL,
+                category=category,
+                duration=sa.duration,
+                start_offset=cursor,
+                total_duration=total_duration,
+                out_clip=clip_p,
+                raw_mp4=temp_dir / f"ai_raw_{i:02d}.mp4",
+                width=VIDEO_WIDTH,
+                height=VIDEO_HEIGHT,
+                fps=VIDEO_FPS,
+            )
+            if not rendered_ai:
+                print(f"  [ai_video] Scene {i + 1} fell back cleanly to 2.5D Live-VFX.")
+
+        if not rendered_ai:
+            print(f"  [vfx] Rendering {animation_style} scene {i + 1}/{len(scenes)} ({sa.duration:.1f}s, motion={motion})...")
+            render_animated_scene_clip(
+                image_path=img_p,
+                is_procedural=is_proc,
+                category=category,
+                motion=motion,
+                duration=sa.duration,
+                start_offset=cursor,
+                total_duration=total_duration,
+                out_clip=clip_p,
+                animation_style=animation_style,
+                width=VIDEO_WIDTH,
+                height=VIDEO_HEIGHT,
+                fps=VIDEO_FPS,
+                seed=211 + i * 43,
+            )
         clip_paths.append(clip_p)
         scene_starts.append(cursor)
         cursor += sa.duration
