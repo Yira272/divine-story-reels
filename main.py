@@ -1,107 +1,239 @@
+"""Viral 2.5D Live-VFX Animated Story Reels Bot for Yira272/divine-story-reels.
+
+Reuses existing repo secrets (ZERO new keys needed):
+- GEMINI_API_KEY (script + strict character matching + balanced category rotation)
+- CF_ACCOUNT_ID / CF_API_TOKEN (Cloudflare FLUX.1-schnell 9:16 watermark-free art)
+- MAKE_WEBHOOK_URL (Instagram auto-post via GitHub Release asset URL in workflow)
+- ELEVENLABS_API_KEY / ELEVENLABS_VOICE_ID (optional; free Edge-TTS MadhurNeural default)
+
+Upgrades over old slideshow version:
+- Strict rotation across 6 categories: Cosmic, Gods, Garud Puran, Ramayan, Mahabharat, Vikram Betal
+- Live 2.5D VFX engine (rotating golden aura/mandala, volumetric god-rays, rising fire embers & stardust,
+  organic camera drift, scene-entry golden flash flare, top retention progress bar)
+- Word-by-word animated Hindi karaoke captions (Noto Sans Devanagari Bold via libass)
+- Reuses assets/boom.mp3 (hook), assets/whoosh.mp3 (transitions), assets/bgm.mp3 (music)
+"""
+
+from __future__ import annotations
+
 import asyncio
 import base64
 import json
 import os
+import re
 import subprocess
+import sys
 import time
+from dataclasses import dataclass
+from pathlib import Path
+
 import edge_tts
 import requests
 from google import genai
 from gtts import gTTS
 
-# Secrets from GitHub Actions
+from src.subtitles import build_ass_subtitles
+from src.vfx_engine import render_animated_scene_clip
+
+# Secrets from GitHub Actions (exact existing names)
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-MAKE_WEBHOOK_URL = os.environ.get("MAKE_WEBHOOK_URL", "").strip()
 CF_ACCOUNT_ID = os.environ.get("CF_ACCOUNT_ID", "").strip()
 CF_API_TOKEN = os.environ.get("CF_API_TOKEN", "").strip()
+ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+ELEVENLABS_VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID", "").strip()
+FORCE_CATEGORY = os.environ.get("FORCE_CATEGORY", "").strip().lower()
+DRY_RUN = os.environ.get("DRY_RUN", "false").strip().lower() in {"1", "true", "yes"}
 
-USED_TOPICS_FILE = "used_topics.txt"
-OUT_VIDEO = "output.mp4"
+USED_TOPICS_FILE = Path("used_topics.txt")
+CATEGORY_STATE_FILE = Path("category_state.json")
+OUT_VIDEO = Path("output.mp4")
+OUT_CAPTION = Path("caption.txt")
+
+CATEGORIES = (
+    "cosmic",
+    "gods",
+    "garud_puran",
+    "ramayan",
+    "mahabharat",
+    "vikram_betal",
+)
+
+CATEGORY_GUIDES = {
+    "cosmic": "Cosmic mysteries & Vedic cosmology (time dilation, Brahma ka 1 din, Yugas, multiverse, 14 Lok, Shiva Tandav & universe, Nasadiya Sukta, Surya dev & light).",
+    "gods": "Inspiring divine legends of Hindu Gods (Shiva Neelkanth, Narasimha, Dashavatar, Maa Kali, Ganesh, Hanuman, Kartikeya, Vishnu).",
+    "garud_puran": "Gripping Garud Puran secrets about karma, mrityu ke baad ke 24 ghante, Yamraj ke doot, Vaitarni nadi, 13 din ka rahasya, soul journey (avoid repetitive curses!).",
+    "ramayan": "Untold Ramayan moments (Jatayu's sacrifice, Ram Setu Nal-Neel, Sanjeevani parvat, Ravan ki 3 galtiyan, Vibhishan, Shabari, Kumbhkaran).",
+    "mahabharat": "Epic Mahabharat turning points (Barbareek ke 3 teer, Karna kavach-kundal, Ashwatthama, Abhimanyu Chakravyuh, Krishna Vishwaroop, Vidur neeti, Ghatotkach).",
+    "vikram_betal": "Thrilling Vikram Betal story with a sharp riddle/moral dilemma and a jaw-dropping final question asking viewers to comment the answer!",
+}
+
+VIDEO_WIDTH = 1080
+VIDEO_HEIGHT = 1920
+VIDEO_FPS = 30
+SUBTITLE_FONT = "Noto Sans Devanagari"
 
 
-def get_used_topics():
-    if not os.path.exists(USED_TOPICS_FILE):
+@dataclass
+class SceneAudio:
+    index: int
+    audio_path: Path
+    duration: float
+    text: str
+
+
+def get_used_topics() -> list[str]:
+    if not USED_TOPICS_FILE.exists():
         return []
-    with open(USED_TOPICS_FILE, "r", encoding="utf-8") as f:
-        return [line.strip() for line in f if line.strip()]
+    return [line.strip() for line in USED_TOPICS_FILE.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def save_used_topic(topic):
-    with open(USED_TOPICS_FILE, "a", encoding="utf-8") as f:
+def save_used_topic(topic: str, category: str) -> None:
+    with USED_TOPICS_FILE.open("a", encoding="utf-8") as f:
         f.write(topic.strip() + "\n")
+    CATEGORY_STATE_FILE.write_text(
+        json.dumps({"last_category": category}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
 
 
-def generate_script():
+def pick_next_category() -> str:
+    if FORCE_CATEGORY in CATEGORIES:
+        return FORCE_CATEGORY
+    if CATEGORY_STATE_FILE.exists():
+        try:
+            last = json.loads(CATEGORY_STATE_FILE.read_text(encoding="utf-8")).get("last_category")
+            if last in CATEGORIES:
+                return CATEGORIES[(CATEGORIES.index(last) + 1) % len(CATEGORIES)]
+        except Exception:
+            pass
+    return CATEGORIES[len(get_used_topics()) % len(CATEGORIES)]
+
+
+def _extract_json(text: str) -> dict:
+    cleaned = text.strip()
+    fence = re.search(r"```(?:json)?\s*(\{.*\})\s*```", cleaned, flags=re.DOTALL)
+    if fence:
+        cleaned = fence.group(1)
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        cleaned = cleaned[start : end + 1]
+    return json.loads(cleaned)
+
+
+def generate_script(category: str) -> dict:
     used = get_used_topics()
+    guide = CATEGORY_GUIDES[category]
+
+    if not GEMINI_API_KEY:
+        print("[script] GEMINI_API_KEY not set — using built-in test story.")
+        return {
+            "topic": "Garud Puran: Mrityu ke pehle 24 ghante mein aatma ke saath kya hota hai?",
+            "title": "मृत्यु के पहले 24 घंटे का रहस्य — गरुड़ पुराण",
+            "art_style": "Trendy modern 2D Indian graphic novel illustration, bold clean ink outlines, rich warm cinematic lighting, vibrant saffron-gold and deep indigo palette",
+            "characters": {},
+            "caption": "Garud Puran ke anusar mrityu ke baad pehle 24 ghante ka gehra rahasya.\n\nComment mein likhein: Har Har Mahadev\n\n#garudpuran #hindumythology #sanatandharma #cosmicmystery #reelsindia",
+            "scenes": [
+                {
+                    "narration": "क्या आप जानते हैं, मृत्यु के ठीक बाद पहले चौबीस घंटे में आत्मा के साथ क्या होता है?",
+                    "characters_in_scene": [],
+                    "image_prompt": "Glowing golden soul rising beneath swirling deep cosmic nebula above an ancient Indian temple at twilight, epic lighting",
+                    "motion": "zoom_in",
+                },
+                {
+                    "narration": "गरुड़ पुराण के अनुसार, प्राण छूटते ही आत्मा को अपनी पूरी ज़िंदगी के सारे कर्म एक साथ दिखते हैं।",
+                    "characters_in_scene": [],
+                    "image_prompt": "Surreal celestial hall of glowing golden mirrors floating in deep indigo space, luminous karma threads radiating outward",
+                    "motion": "pan_up",
+                },
+                {
+                    "narration": "कहते हैं कि अच्छे कर्मों वाली आत्मा शांति से जाती है, और अंत में केवल धर्म ही असली साथी रहता है। कमेंट में हर हर महादेव लिखें।",
+                    "characters_in_scene": [],
+                    "image_prompt": "Majestic radiant golden trishul aura shining above cosmic clouds and stars, deeply spiritual finale",
+                    "motion": "zoom_out",
+                },
+            ],
+        }
+
     client = genai.Client(api_key=GEMINI_API_KEY)
     prompt = f"""
-Tum ek viral Indian mythology Instagram Reels creator aur viewer-psychology expert ho.
-Topic koi bilkul NAYA aur lesser-known Indian mythological kahani chuno jo is list me na ho: {used}.
+Tum ek viral Indian cosmic & Hindu mythology Instagram Reels storyteller aur viewer-psychology expert ho.
+
+TODAY'S MANDATORY CATEGORY: {category.upper()}
+CATEGORY FOCUS: {guide}
+
+ANTI-REPEAT RULE:
+- Koi bilkul NAYA, goosebumps dene wala topic chuno jo is list me bilkul na ho: {used[-30:]}.
+- Baar-baar "Curse of..." wali kahani mat chuno — aaj strictly **{category.upper()}** focus pe banao!
 
 STRICT CHARACTER MATCH RULE:
-- Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF usi character ka exact naam likho (jaise ["Bhishma"] ya ["Shiva", "Parvati"]).
-- "characters" object me har character ka exact accurate Indian mythological look likho (umar, skin tone, daadhi/baal, tilak, kapdon ka rang, mukut, astra).
-- "image_prompt" me scene ka action likho — koi random character ya monster mat add karo.
+- Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF usi character ka exact naam likho (jaise ["Hanuman"] ya ["Krishna", "Arjuna"]). Cosmic scene ho toh [].
+- "characters" object me har character ka exact accurate traditional Indian mythological look likho (age, skin tone, hair/beard, tilak, attire color, crown, weapon).
+- "image_prompt" me dramatic scene action likho — koi random monster ya Western fantasy armor mat add karo.
 
-VIRAL FORMULA (5-6 scenes, 25-35 sec):
-1. Scene 1: Shock/curiosity hook (zero intro).
-2. Scene 2-3: Suspense / open loop.
-3. Scene 4-5: Twist / reveal.
-4. Last Scene: Debate question ('हाँ' या 'ना' / 'सही' या 'गलत') comment ke liye.
+VIRAL FORMULA (6 scenes, ~32-45 sec):
+1. Scene 1: Scroll-stopping shock/curiosity hook (zero intro).
+2. Scene 2-3: Suspense / cosmic or mythological buildup.
+3. Scene 4-5: Mind-blowing reveal / twist / moral lesson.
+4. Last Scene: Thought-provoking question inviting comments ('हाँ' या 'ना' / riddle answer / 'हर हर महादेव').
 
 LANGUAGE:
-- "narration": Simple Devanagari Hindi (MadhurNeural voice ke liye).
-- "overlay": 2-4 words bold Roman Hinglish.
-- "caption": Hook + suspense + comment question + 5 hashtags.
+- "title": Short catchy Hindi Devanagari title (max 8 words).
+- "narration": Crisp, dramatic Devanagari Hindi (1-2 short lines, 12-20 words per scene) easy for MadhurNeural deep voiceover.
+- "caption": Viral Hinglish hook + suspense + comment question + 6-8 relevant hashtags.
 
 ART STYLE (pick 1):
 1. "Trendy modern 2D Indian graphic novel illustration, bold clean ink outlines, rich warm cinematic lighting, stylized expressive faces, vibrant saffron-gold and deep indigo palette"
-2. "Traditional Indian mythological shadow-puppet and Patachitra folk art illustration, flat 2D stylized characters, ornate gold jewelry, deep cosmic sepia-brown sky with scalloped golden clouds"
-3. "Cinematic stylized 2D digital storybook painting, dramatic golden rim-lighting, painterly textures, regal authentic Indian epic costumes"
+2. "Cinematic stylized 2D digital storybook painting, dramatic golden rim-lighting, painterly textures, regal authentic Indian epic costumes, deep cosmic atmosphere"
+3. "Traditional Indian mythological Patachitra folk art blended with glowing cosmic nebula lighting, ornate gold jewelry, dramatic depth"
 
 Return STRICT JSON only (no markdown fences):
 {{
-  "topic": "Short topic name",
+  "topic": "Short unique English topic name (for used_topics.txt)",
+  "title": "Short catchy Devanagari Hindi title",
   "art_style": "Exact chosen art style from list",
   "characters": {{
-    "CharacterName": "exact accurate visual description (age, skin tone, hair/beard, tilak, attire color, crown, weapon)"
+    "CharacterName": "exact accurate visual description"
   }},
-  "caption": "Viral Hinglish caption ending with comment question + 5 hashtags",
+  "caption": "Viral Hinglish caption ending with comment question + 6-8 hashtags",
   "scenes": [
     {{
-      "narration": "1-2 short energetic Devanagari Hindi lines with ! ? ...",
-      "overlay": "2-4 word BOLD Hinglish hook",
+      "narration": "1-2 short dramatic Devanagari Hindi lines with ! ? ...",
       "characters_in_scene": ["CharacterName"],
-      "image_prompt": "Only the scene action, pose, expression and background setting"
+      "image_prompt": "Only the scene action, pose, expression, lighting and background setting",
+      "motion": "zoom_in"
     }}
   ]
 }}
+Valid `motion` values: zoom_in, zoom_out, pan_up, pan_down.
 """
-    resp = None
-    last_err = None
-    for attempt in range(4):
-        try:
-            resp = client.models.generate_content(
-                model="gemini-3.5-flash-lite",
-                contents=prompt,
-            )
-            break
-        except Exception as e:
-            last_err = e
-            print(f"Gemini busy (attempt {attempt + 1}/4), retrying in 10s... {e}")
-            time.sleep(10)
-    if resp is None:
-        raise RuntimeError(f"Gemini failed after 4 tries: {last_err}")
 
-    text = resp.text.strip()
-    if text.startswith("```"):
-        text = text.split("```")[1]
-        if text.startswith("json"):
-            text = text[4:]
-    return json.loads(text.strip())
+    models_to_try = ("gemini-3.5-flash-lite", "gemini-2.5-flash")
+    last_err: Exception | None = None
+    for model_name in models_to_try:
+        for attempt in range(3):
+            try:
+                resp = client.models.generate_content(model=model_name, contents=prompt)
+                data = _extract_json(resp.text)
+                if len(data.get("scenes", [])) >= 3:
+                    return data
+                last_err = RuntimeError(f"{model_name} returned fewer than 3 scenes.")
+            except Exception as exc:
+                last_err = exc
+                print(f"[script] {model_name} attempt {attempt + 1}/3 failed: {exc}")
+                time.sleep(6)
+
+    raise RuntimeError(f"Gemini script generation failed: {last_err}")
 
 
-def download_ai_image(prompt, art_style, out_path):
+def generate_ai_image(prompt: str, art_style: str, out_path: Path) -> bool:
+    """Try Cloudflare Workers AI FLUX.1-schnell (existing secrets, watermark-free).
+
+    Returns True if a real AI illustration was saved, False to use live cosmic VFX canvas.
+    """
+    if not (CF_ACCOUNT_ID and CF_API_TOKEN):
+        return False
+
     full_prompt = (
         f"{prompt}, {art_style}, authentic Indian Hindu mythology storytelling illustration, "
         "accurate traditional Indian costumes, ornaments and iconography, "
@@ -110,197 +242,276 @@ def download_ai_image(prompt, art_style, out_path):
         "no deformed hands, no text, no watermark"
     )
     url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell"
-    headers = {
-        "Authorization": f"Bearer {CF_API_TOKEN}",
-        "Content-Type": "application/json",
-    }
+    headers = {"Authorization": f"Bearer {CF_API_TOKEN}", "Content-Type": "application/json"}
     payload = {"prompt": full_prompt, "steps": 4}
 
-    last_error = ""
-    for _ in range(3):
+    for attempt in range(3):
         try:
             r = requests.post(url, headers=headers, json=payload, timeout=120)
             if r.status_code == 200:
                 b64_img = r.json().get("result", {}).get("image")
                 if b64_img:
-                    with open(out_path, "wb") as f:
-                        f.write(base64.b64decode(b64_img))
-                    return
-                last_error = "No image field in Cloudflare response"
-            else:
-                last_error = f"{r.status_code}: {r.text[:200]}"
-        except Exception as e:
-            last_error = str(e)
-        time.sleep(5)
-    raise RuntimeError(f"Cloudflare image failed: {last_error}")
+                    out_path.write_bytes(base64.b64decode(b64_img))
+                    return True
+            print(f"[visuals] CF FLUX attempt {attempt + 1}/3 returned {r.status_code}: {r.text[:160]}")
+        except Exception as exc:
+            print(f"[visuals] CF FLUX attempt {attempt + 1}/3 error: {exc}")
+        time.sleep(4)
+    return False
 
 
-def generate_voice(text, out_path):
-    voice = "hi-IN-MadhurNeural"
-
-    async def _run():
-        communicate = edge_tts.Communicate(
-            text=text,
-            voice=voice,
-            rate="+14%",
-            pitch="-3Hz",
-        )
-        await communicate.save(out_path)
-
-    try:
-        asyncio.run(_run())
-        return
-    except Exception as e:
-        print(f"edge-tts failed, falling back to gTTS: {e}")
-        tts = gTTS(text=text, lang="hi", slow=False)
-        tts.save(out_path)
-
-
-def get_duration(path):
+def get_duration(path: Path) -> float:
     cmd = [
         "ffprobe", "-v", "error",
         "-show_entries", "format=duration",
         "-of", "default=noprint_wrappers=1:nokey=1",
-        path,
+        str(path),
     ]
-    return float(subprocess.check_output(cmd).decode().strip())
+    return max(0.5, float(subprocess.check_output(cmd, text=True).strip()))
 
 
-def build_scene_clip(img_path, audio_path, overlay_text, out_clip, scene_idx):
-    raw_dur = get_duration(audio_path)
-    duration = raw_dur + 0.15
-    frames = int(duration * 25) + 5
+def generate_voice(text: str, out_path: Path) -> None:
+    """Use optional ElevenLabs if ELEVENLABS_VOICE_ID set, else free Edge-TTS MadhurNeural with retries + gTTS fallback."""
+    if ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID and os.environ.get("TTS_PROVIDER", "edge").lower() == "elevenlabs":
+        try:
+            r = requests.post(
+                f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVENLABS_VOICE_ID}",
+                headers={"xi-api-key": ELEVENLABS_API_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg"},
+                json={
+                    "text": text,
+                    "model_id": "eleven_multilingual_v2",
+                    "voice_settings": {"stability": 0.45, "similarity_boost": 0.8, "style": 0.35},
+                },
+                timeout=60,
+            )
+            r.raise_for_status()
+            out_path.write_bytes(r.content)
+            return
+        except Exception as exc:
+            print(f"[tts] ElevenLabs failed, falling back to Edge-TTS: {exc}")
 
-    motions = [
-        f"zoompan=z='min(zoom+0.0020,1.22)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=25",
-        f"zoompan=z='if(lte(zoom,1.0),1.20,max(1.001,zoom-0.0018))':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=25",
-        f"zoompan=z='1.15':d={frames}:x='(iw-iw/zoom)*on/{frames}':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=25",
-    ]
-    motion_filter = motions[scene_idx % len(motions)]
-    safe_text = overlay_text.replace("'", "").replace(":", "").upper()
+    voice = os.environ.get("EDGE_TTS_VOICE", "hi-IN-MadhurNeural")
 
-    vf = (
-        "scale=1080:1920:force_original_aspect_ratio=increase,"
-        "crop=1080:1920,"
-        f"{motion_filter},"
-        "eq=contrast=1.12:saturation=1.22,"
-        "fade=t=in:st=0:d=0.18,"
-        f"drawtext=text='{safe_text}':fontcolor=yellow:fontsize=70:"
-        "borderw=5:bordercolor=black:box=1:boxcolor=black@0.45:boxborderw=18:"
-        "x=(w-text_w)/2:y=h-420"
-    )
+    async def _run() -> None:
+        comm = edge_tts.Communicate(text=text, voice=voice, rate="+10%", pitch="-4Hz")
+        await comm.save(str(out_path))
 
-    sfx_path = "assets/boom.mp3" if scene_idx == 0 else "assets/whoosh.mp3"
-    if os.path.exists(sfx_path):
+    for attempt in range(3):
+        try:
+            asyncio.run(_run())
+            return
+        except Exception as exc:
+            print(f"[tts] edge-tts attempt {attempt + 1}/3 failed: {exc}")
+            time.sleep(1.5 * (attempt + 1))
+
+    print("[tts] Falling back to gTTS Hindi...")
+    gTTS(text=text, lang="hi", slow=False).save(str(out_path))
+
+
+def _mix_scene_audio(voice_path: Path, out_audio: Path, duration: float, scene_idx: int) -> None:
+    """Layer existing repo assets/boom.mp3 (scene 0) or assets/whoosh.mp3 (transitions) under voice."""
+    sfx_path = Path("assets/boom.mp3" if scene_idx == 0 else "assets/whoosh.mp3")
+    if sfx_path.exists():
         cmd = [
             "ffmpeg", "-y",
-            "-loop", "1", "-i", img_path,
-            "-i", audio_path,
-            "-i", sfx_path,
+            "-i", str(voice_path),
+            "-i", str(sfx_path),
             "-filter_complex",
-            f"[0:v]{vf}[v];"
-            f"[1:a]volume=1.5[vo];"
-            f"[2:a]volume=0.35[sfx];"
-            f"[vo][sfx]amix=inputs=2:duration=first:normalize=0[a]",
-            "-map", "[v]", "-map", "[a]",
-            "-t", str(duration),
-            "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
-            out_clip,
+            "[0:a]volume=1.45,apad[vo];[1:a]volume=0.35[sfx];[vo][sfx]amix=inputs=2:duration=first:normalize=0[a]",
+            "-map", "[a]",
+            "-t", f"{duration:.3f}",
+            "-c:a", "libmp3lame", "-q:a", "2", "-ar", "44100", "-ac", "2",
+            str(out_audio),
         ]
     else:
         cmd = [
             "ffmpeg", "-y",
-            "-loop", "1", "-i", img_path,
-            "-i", audio_path,
-            "-vf", vf,
-            "-af", "volume=1.5",
-            "-t", str(duration),
-            "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
-            out_clip,
+            "-i", str(voice_path),
+            "-af", "volume=1.45,apad",
+            "-t", f"{duration:.3f}",
+            "-c:a", "libmp3lame", "-q:a", "2", "-ar", "44100", "-ac", "2",
+            str(out_audio),
         ]
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def render_reel(scenes, art_style, characters=None):
-    characters = characters or {}
-    os.makedirs("temp", exist_ok=True)
-    clips = []
+def _synth_ambient_drone(out_path: Path, duration: float) -> Path:
+    fade_out_start = max(0.0, duration - 1.8)
+    expr = (
+        "0.22*sin(2*PI*110*t)*(0.82+0.18*sin(2*PI*0.18*t))"
+        "+0.15*sin(2*PI*164.81*t)*(0.78+0.22*sin(2*PI*0.13*t))"
+        "+0.09*sin(2*PI*220*t)*(0.80+0.20*cos(2*PI*0.21*t))"
+    )
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-f", "lavfi",
+            "-i", f"aevalsrc='{expr}':s=44100:d={duration:.2f}",
+            "-af", f"lowpass=f=1200,afade=t=in:st=0:d=1.0,afade=t=out:st={fade_out_start:.2f}:d=1.8",
+            "-c:a", "libmp3lame", "-q:a", "4", str(out_path),
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    return out_path
+
+
+def render_reel(category: str, script: dict) -> None:
+    scenes = script["scenes"]
+    art_style = script.get(
+        "art_style",
+        "Trendy modern 2D Indian graphic novel illustration, bold clean ink outlines, rich warm cinematic lighting, vibrant saffron-gold and deep indigo palette",
+    )
+    characters = script.get("characters", {}) or {}
+    title = script.get("title") or script.get("topic") or "Divine Story"
+
+    temp_dir = Path("temp")
+    temp_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. Generate voiceovers + images for all scenes
+    raw_audios: list[SceneAudio] = []
+    mixed_audio_paths: list[Path] = []
+    image_paths: list[Path | None] = []
+    is_procedural_flags: list[bool] = []
+    valid_motions = ("zoom_in", "zoom_out", "pan_up", "pan_down")
 
     for i, sc in enumerate(scenes):
-        print(f"Building scene {i + 1}/{len(scenes)}...")
-        img_p = f"temp/img_{i}.png"
-        aud_p = f"temp/aud_{i}.mp3"
-        clip_p = f"temp/clip_{i}.mp4"
+        print(f"[scene {i + 1}/{len(scenes)}] Generating voice & art...")
+        voice_p = temp_dir / f"voice_{i:02d}.mp3"
+        mixed_p = temp_dir / f"audio_{i:02d}.mp3"
+        img_p = temp_dir / f"img_{i:02d}.png"
+
+        generate_voice(sc["narration"], voice_p)
+        dur = get_duration(voice_p) + 0.18
+        _mix_scene_audio(voice_p, mixed_p, dur, i)
+
+        raw_audios.append(SceneAudio(index=i, audio_path=mixed_p, duration=dur, text=sc["narration"]))
+        mixed_audio_paths.append(mixed_p)
 
         char_names = sc.get("characters_in_scene", [])
-        char_details = "; ".join(
-            f"{name}: {characters[name]}" for name in char_names if name in characters
-        )
+        char_details = "; ".join(f"{name}: {characters[name]}" for name in char_names if name in characters)
         final_prompt = (
             f"Focus strictly on {char_details}. Scene action: {sc['image_prompt']}"
             if char_details
             else sc["image_prompt"]
         )
+        got_ai = generate_ai_image(final_prompt, art_style, img_p)
+        if got_ai:
+            image_paths.append(img_p)
+            is_procedural_flags.append(False)
+        else:
+            print(f"[scene {i + 1}/{len(scenes)}] Using live cosmic 2.5D VFX backdrop.")
+            image_paths.append(None)
+            is_procedural_flags.append(True)
 
-        download_ai_image(final_prompt, art_style, img_p)
-        generate_voice(sc["narration"], aud_p)
-        build_scene_clip(img_p, aud_p, sc["overlay"], clip_p, i)
-        clips.append(clip_p)
+    total_duration = sum(sa.duration for sa in raw_audios)
 
-    with open("temp/concat.txt", "w", encoding="utf-8") as f:
-        for c in clips:
-            f.write(f"file '{os.path.abspath(c)}'\n")
+    # 2. Render 2.5D Live-VFX animated clips (rotating aura, god-rays, embers, flare transitions, progress bar)
+    clip_paths: list[Path] = []
+    cursor = 0.0
+    for i, (sc, img_p, is_proc, sa) in enumerate(zip(scenes, image_paths, is_procedural_flags, raw_audios)):
+        clip_p = temp_dir / f"clip_{i:02d}.mp4"
+        motion = sc.get("motion", valid_motions[i % len(valid_motions)])
+        if motion not in valid_motions:
+            motion = valid_motions[i % len(valid_motions)]
+        print(f"  [vfx] Rendering animated scene {i + 1}/{len(scenes)} ({sa.duration:.1f}s, motion={motion})...")
+        render_animated_scene_clip(
+            image_path=img_p,
+            is_procedural=is_proc,
+            category=category,
+            motion=motion,
+            duration=sa.duration,
+            start_offset=cursor,
+            total_duration=total_duration,
+            out_clip=clip_p,
+            width=VIDEO_WIDTH,
+            height=VIDEO_HEIGHT,
+            fps=VIDEO_FPS,
+            seed=211 + i * 43,
+        )
+        clip_paths.append(clip_p)
+        cursor += sa.duration
 
-    merged = "temp/merged.mp4"
+    # 3. Concat animated clips and mixed narration+SFX audio
+    v_list = temp_dir / "video_list.txt"
+    v_list.write_text("\n".join(f"file '{p.resolve()}'" for p in clip_paths) + "\n", encoding="utf-8")
+    merged_video = temp_dir / "merged_video.mp4"
     subprocess.run(
-        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "temp/concat.txt", "-c", "copy", merged],
+        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(v_list), "-c", "copy", str(merged_video)],
         check=True,
     )
 
-    if os.path.exists("assets/bgm.mp3"):
-        total_dur = get_duration(merged)
-        fade_start = max(0, total_dur - 1.5)
-        try:
-            subprocess.run(
-                [
-                    "ffmpeg", "-y",
-                    "-i", merged,
-                    "-stream_loop", "-1", "-i", "assets/bgm.mp3",
-                    "-t", str(total_dur),
-                    "-filter_complex",
-                    f"[1:a]volume=0.16,afade=t=out:st={fade_start}:d=1.5[bgm];"
-                    "[0:a][bgm]amix=inputs=2:duration=first:normalize=0[a]",
-                    "-map", "0:v:0", "-map", "[a]",
-                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
-                    OUT_VIDEO,
-                ],
-                check=True,
-            )
-        except Exception as e:
-            print(f"BGM mix failed ({e}), saving video without BGM")
-            os.replace(merged, OUT_VIDEO)
-    else:
-        os.replace(merged, OUT_VIDEO)
-
-
-def main():
-    script = generate_script()
-    art_style = script.get(
-        "art_style",
-        "Trendy modern 2D Indian graphic novel illustration, bold clean ink outlines, rich warm cinematic lighting, stylized expressive faces, vibrant saffron-gold and deep indigo palette",
+    a_list = temp_dir / "audio_list.txt"
+    a_list.write_text("\n".join(f"file '{p.resolve()}'" for p in mixed_audio_paths) + "\n", encoding="utf-8")
+    merged_audio = temp_dir / "merged_audio.mp3"
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(a_list), "-c:a", "libmp3lame", "-q:a", "2", str(merged_audio)],
+        check=True,
     )
-    print("Topic:", script["topic"])
-    print("Art Style:", art_style)
 
-    render_reel(script["scenes"], art_style, script.get("characters", {}))
-    save_used_topic(script["topic"])
+    # 4. Build word-by-word karaoke ASS Hindi captions
+    ass_path = build_ass_subtitles(
+        scene_audios=raw_audios,
+        out_path=temp_dir / "captions.ass",
+        font_name=SUBTITLE_FONT,
+        title=title,
+        category=category,
+        width=VIDEO_WIDTH,
+        height=VIDEO_HEIGHT,
+    )
 
-    with open("caption.txt", "w", encoding="utf-8") as f:
-        f.write(script["caption"])
-    print("Done! Saved", OUT_VIDEO, "and caption.txt")
+    # 5. Mix existing assets/bgm.mp3 (or synthesized cosmic drone) + burn-in karaoke ASS -> output.mp4
+    bgm_file = Path("assets/bgm.mp3")
+    if not bgm_file.exists():
+        bgm_file = _synth_ambient_drone(temp_dir / "ambient_drone.mp3", total_duration)
+
+    fade_start = max(0.0, total_duration - 1.5)
+    filter_complex = (
+        f"[0:v]ass=captions.ass[vout];"
+        f"[2:a]volume=0.16,afade=t=out:st={fade_start:.2f}:d=1.5,apad[bgm];"
+        f"[1:a]volume=1.0[vo];"
+        f"[vo][bgm]amix=inputs=2:duration=first:normalize=0[aout]"
+    )
+    subprocess.run(
+        [
+            "ffmpeg", "-y",
+            "-i", str(merged_video.resolve()),
+            "-i", str(merged_audio.resolve()),
+            "-stream_loop", "-1", "-i", str(bgm_file.resolve()),
+            "-filter_complex", filter_complex,
+            "-map", "[vout]", "-map", "[aout]",
+            "-c:v", "libx264", "-profile:v", "high", "-level", "4.1",
+            "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", str(VIDEO_FPS),
+            "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2",
+            "-movflags", "+faststart", "-shortest",
+            str(OUT_VIDEO.resolve()),
+        ],
+        cwd=str(temp_dir),
+        check=True,
+    )
+    print(f"[done] Animated Reel saved to {OUT_VIDEO} ({total_duration:.1f}s)")
+
+
+def main() -> None:
+    category = pick_next_category()
+    print(f"[1/4] Selected category: {category}")
+    script = generate_script(category)
+    print(f"[2/4] Topic: {script['topic']} | Title: {script.get('title', '')}")
+
+    print("[3/4] Rendering 2.5D Live-VFX animated reel...")
+    render_reel(category, script)
+
+    OUT_CAPTION.write_text(script["caption"].strip() + "\n", encoding="utf-8")
+    if not DRY_RUN:
+        save_used_topic(script["topic"], category)
+        print("[4/4] Saved topic to used_topics.txt & category_state.json")
+    else:
+        print("[4/4] DRY_RUN=true — skipping used_topics.txt update.")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as exc:
+        print(f"FATAL: {exc}", file=sys.stderr)
+        raise

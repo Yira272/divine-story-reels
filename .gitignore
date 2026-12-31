@@ -1,0 +1,6 @@
+temp/
+output.mp4
+caption.txt
+__pycache__/
+*.pyc
+.env

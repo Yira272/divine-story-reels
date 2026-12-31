@@ -2,3 +2,5 @@ google-genai
 edge-tts
 gTTS
 requests
+Pillow
+numpy
