@@ -196,6 +196,21 @@ def generate_script(category: str) -> dict:
             f"- Apply these past self-critique lessons right now: {recent_lessons}\n"
             "- Make THIS story sharper, more surprising, more emotional, and more visual than the last one!\n"
         )
+    ig_insights_path = Path("ig_insights.json")
+    insights_block = ""
+    if ig_insights_path.exists():
+        try:
+            ig = json.loads(ig_insights_path.read_text(encoding="utf-8"))
+            if ig.get("analyzed_reels", 0) > 0:
+                insights_block = (
+                    "\nREAL INSTAGRAM ANALYTICS FROM @eternal.stories.hq (OPTIMIZE FOR MAX REACH!):\n"
+                    f"- Avg views: {ig.get('avg_views', 0)} | Avg 3s skip rate: {ig.get('avg_skip_rate')}% | Avg watch time: {ig.get('avg_watch_time_s')}s\n"
+                    f"- Top winning Reels to emulate: {ig.get('top_reels', [])[:3]}\n"
+                    f"- Weakest Reels to avoid copying: {ig.get('weak_reels', [])[:3]}\n"
+                    f"- Manager action items: {ig.get('recommendations', [])[:4]}\n"
+                )
+        except Exception:
+            pass
     guide = CATEGORY_GUIDES[category]
 
     if not GEMINI_API_KEY:
@@ -205,7 +220,7 @@ def generate_script(category: str) -> dict:
             "title": "मृत्यु के पहले 24 घंटे का रहस्य — गरुड़ पुराण",
             "art_style": "Trendy modern 2D Indian graphic novel illustration, bold clean ink outlines, rich warm cinematic lighting, vibrant saffron-gold and deep indigo palette",
             "characters": {},
-            "caption": "Garud Puran ke anusar mrityu ke baad pehle 24 ghante ka gehra rahasya.\n\nComment mein likhein: Har Har Mahadev\n\n#garudpuran #hindumythology #sanatandharma #cosmicmystery #reelsindia",
+            "caption": "Garud Puran ke anusar mrityu ke baad pehle 24 ghante ka gehra rahasya.\n\nApne dost ko bhejo jo aisi kahaniyan pasand karta hai! Comment: Har Har Mahadev\n\n#garudpuran #hindumythology #sanatandharma #indianmythology #reelsindia",
             "scenes": [
                 {
                     "narration": "क्या आप जानते हैं, मृत्यु के ठीक बाद पहले चौबीस घंटे में आत्मा के साथ क्या होता है?",
@@ -244,7 +259,7 @@ STRICT SCRIPT / ALPHABET RULE (ZERO EXCEPTIONS):
 ANTI-REPEAT RULE:
 - Koi bilkul NAYA, goosebumps dene wala topic chuno jo is list me bilkul na ho: {used[-30:]}.
 - Baar-baar "Curse of..." wali kahani mat chuno — aaj strictly **{category.upper()}** focus pe banao!
-{memory_block}
+{memory_block}{insights_block}
 STRICT CHARACTER MATCH RULE:
 - EVERY SINGLE SCENE (all 8-10 scenes!) MUST show expressive visible mythological characters acting out the story (even in cosmic/time-dilation scenes — show Brahma, Vishnu, Shiva, Narad, or the king/sage observing or interacting with the cosmos, never an abstract empty mandala or blank sky!).
 - Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF usi character ka exact naam likho (jaise ["Hanuman"] ya ["Krishna", "Arjuna"]).
@@ -252,17 +267,17 @@ STRICT CHARACTER MATCH RULE:
 - Yamaraj, Yamdoot, Shani, Mahadev aur sabhi Hindu deities/beings ko HAMESHA authentic regal ancient Indian look do (golden mukut, silk dhoti, tilak, gada/pasha/trishul, calm commanding expression). KABHI bhi horns, fangs, red demon eyes, ya spiky Western devil armor mat describe karo!
 - "image_prompt" me dramatic scene action likho — koi random monster ya Western fantasy armor mat add karo.
 
-COMPLETE STORY FORMULA (EXACTLY 8 to 10 scenes, ~65-95 seconds — poetic, goosebump-inducing storybook pacing!):
-1. Scene 1 (emotion: "hook"): Viral ultra-crisp 1-line hook with contrast, striking number, or mystery + `...` pause (e.g. "20 minute = 11.6 CRORE saal?", "Vishnu ke 10 avatar... 9 aa chuke hain...", "Ek shabd ki galti... aur sab badal gaya..."). Zero intro!
+VIRAL REACH & COMPLETE STORY FORMULA (8 to 10 scenes, ~55-75 seconds — built for low 3s skip rate, DM shares & replays!):
+1. Scene 1 (emotion: "hook"): FIRST 6-7 WORDS MUST BE AN INSTANT PUNCH (zero fluff, zero slow intro!). Example: "20 minute = 11 crore saal?", "Maut ke 24 ghante... aankhein khuli kyu?", "Ek shabd ki galti... sab khatam!".
 2. Scene 2 (emotion: "awe" or "calm"): Vivid setting, realm/era, and main character introduction.
-3. Scene 3-4 (emotion: "suspense"): Rising mystery, cosmic scale, or fateful request.
+3. Scene 3-4 (emotion: "suspense"): Rising mystery, cosmic scale, or fateful request + mini cliffhanger so viewers don't swipe.
 4. Scene 5-6 (emotion: "intense" or "emotional"): Turning point, twist, sacrifice, or clever mistake.
 5. Scene 7-8 (emotion: "dramatic" or "sad"): Goosebump climax and reveal.
-6. Final Scene (emotion: "calm" or "awe"): COMPLETE resolution + poetic punchline + engaging comment question ('हाँ' या 'ना' / riddle answer / 'हर हर महादेव').
+6. Final Scene (emotion: "calm" or "awe"): COMPLETE resolution + subtle loop-back line echoing Scene 1 (boosts replays!) + engaging share/comment trigger ('Apne dost ko bhejo...' / 'Save kar lo' / 'Comment: Har Har Mahadev').
 
 HUMAN VOICEOVER & VIRAL HINGLISH CAPTION RULE:
 - "narration": Write natural, poetic, emotional Devanagari Hindi (देवनागरी हिंदी) like a master Indian storyteller whispering a grand cosmic tale — with dramatic pauses (`...`, `—`), questions (`?`), and emphasis (`!`).
-- Each scene narration: 28 to 38 Hindi words (2-3 rich emotional sentences so the whole 8-10 scene story lands cleanly around 55-80 seconds even with brisk voice pacing).
+- Scene 1 narration: ultra-punchy opening sentence (6-8 words) followed by crisp follow-up; other scenes 24 to 34 Hindi words so the whole 8-10 scene reel lands cleanly around 55-75 seconds.
 - DO NOT write [brackets] or <tags> inside "narration"; put the feeling ONLY in the "emotion" field!
 - "caption_hinglish": Exact natural Roman-Hindi (Hinglish) transliteration of "narration" with `...` pauses preserved (e.g. "Krishna muskuraaye... aur aasmaan bhar gaya..."), NO Devanagari, NO emojis — this is shown on screen!
 - "title_hinglish": Ultra-short viral 3-4 word Roman-Hindi banner title (e.g. "BRAHMALOK KA SAFAR", "9 AA CHUKE...", "EK SHABD KI GALTI").
@@ -290,7 +305,7 @@ Return STRICT JSON only (no markdown fences):
   "characters": {{
     "CharacterName": "exact accurate 2D folk-cartoon character description (same age, skin tone, face, crown, attire across ALL scenes)"
   }},
-  "caption": "Viral Hinglish caption ending with comment question + 6-8 hashtags",
+  "caption": "Keyword-rich viral Hinglish caption with DM-share trigger + comment question + ONLY 4-5 targeted niche hashtags",
   "scenes": [
     {{
       "narration": "प्राकृतिक भावनात्मक देवनागरी हिंदी कहानी की पंक्तियाँ ... — ! ?",
