@@ -246,6 +246,7 @@ ANTI-REPEAT RULE:
 - Baar-baar "Curse of..." wali kahani mat chuno — aaj strictly **{category.upper()}** focus pe banao!
 {memory_block}
 STRICT CHARACTER MATCH RULE:
+- At least 75% of scenes MUST show expressive visible mythological characters in action (never make an entire reel abstract symbols!).
 - Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF usi character ka exact naam likho (jaise ["Hanuman"] ya ["Krishna", "Arjuna"]). Cosmic scene ho toh [].
 - "characters" object me har character ka exact accurate traditional Indian mythological look likho (age, skin tone, hair/beard, tilak, attire color, golden mukut/crown, weapon).
 - Yamaraj, Yamdoot, Shani, Mahadev aur sabhi Hindu deities/beings ko HAMESHA authentic regal ancient Indian look do (golden mukut, silk dhoti, tilak, gada/pasha/trishul, calm commanding expression). KABHI bhi horns, fangs, red demon eyes, ya spiky Western devil armor mat describe karo!
@@ -326,13 +327,105 @@ Valid `motion` values: zoom_in, zoom_out, pan_up, pan_down.
     raise RuntimeError(f"Gemini script generation failed: {last_err}")
 
 
-def generate_ai_image(prompt: str, art_style: str, out_path: Path) -> bool:
-    """Try Cloudflare Workers AI FLUX.1-schnell (existing secrets, watermark-free).
+_CF_QUOTA_EXHAUSTED = False
+_HF_IMAGE_CLIENTS: dict[str, object] = {}
 
-    Returns True if a real AI illustration was saved, False to use live cosmic VFX canvas.
-    """
-    if not (CF_ACCOUNT_ID and CF_API_TOKEN):
+
+def _extract_gradio_image_path(result: object) -> str | None:
+    item = result[0] if isinstance(result, (tuple, list)) and result else result
+    if isinstance(item, dict):
+        return item.get("path") or item.get("url")
+    if isinstance(item, str) and item:
+        return item
+    return None
+
+
+def _save_image_result(src: str, out_path: Path) -> bool:
+    import shutil
+    from PIL import Image
+
+    try:
+        if src.startswith(("http://", "https://")):
+            r = requests.get(src, timeout=60)
+            r.raise_for_status()
+            tmp = out_path.with_suffix(".dl")
+            tmp.write_bytes(r.content)
+            src_path = tmp
+        else:
+            src_path = Path(src)
+        if not src_path.exists() or src_path.stat().st_size < 10_000:
+            return False
+        if src_path.suffix.lower() == ".png":
+            shutil.copyfile(src_path, out_path)
+        else:
+            Image.open(src_path).convert("RGB").save(out_path, format="PNG")
+        return out_path.exists() and out_path.stat().st_size > 10_000
+    except Exception as exc:
+        print(f"[visuals] Failed saving HF image result: {exc}")
         return False
+
+
+def _generate_hf_space_image(full_prompt: str, out_path: Path, seed: int = 42) -> str | None:
+    """FREE Hugging Face ZeroGPU image fallback using existing HF_TOKEN (zero new keys!)."""
+    try:
+        from gradio_client import Client
+    except Exception as exc:
+        print(f"[visuals] gradio_client unavailable: {exc}")
+        return None
+
+    spaces = (
+        "black-forest-labs/FLUX.1-schnell",
+        "multimodalart/FLUX.1-merged",
+        "ByteDance/SDXL-Lightning",
+    )
+    for space_id in spaces:
+        try:
+            client = _HF_IMAGE_CLIENTS.get(space_id)
+            if client is None:
+                client = Client(space_id, token=HF_TOKEN or None, verbose=False)
+                _HF_IMAGE_CLIENTS[space_id] = client
+
+            if space_id == "black-forest-labs/FLUX.1-schnell":
+                res = client.predict(
+                    prompt=full_prompt,
+                    seed=seed,
+                    randomize_seed=True,
+                    width=768,
+                    height=1344,
+                    num_inference_steps=4,
+                    api_name="/infer",
+                )
+            elif space_id == "multimodalart/FLUX.1-merged":
+                res = client.predict(
+                    prompt=full_prompt,
+                    seed=seed,
+                    randomize_seed=True,
+                    width=768,
+                    height=1344,
+                    guidance_scale=3.5,
+                    num_inference_steps=8,
+                    api_name="/infer",
+                )
+            else:  # ByteDance/SDXL-Lightning
+                res = client.predict(
+                    prompt=full_prompt,
+                    ckpt="4-Step",
+                    api_name="/generate_image",
+                )
+
+            img_src = _extract_gradio_image_path(res)
+            if img_src and _save_image_result(img_src, out_path):
+                print(f"[visuals] SUCCESS from FREE HF Space '{space_id}' ({out_path.stat().st_size // 1024} KB)")
+                return space_id
+            print(f"[visuals] HF Space '{space_id}' returned no valid image: {res}")
+        except Exception as exc:
+            print(f"[visuals] HF Space '{space_id}' unavailable: {str(exc)[:220]}")
+    return None
+
+
+def generate_ai_image(prompt: str, art_style: str, out_path: Path, seed: int = 42) -> bool:
+    """Generate real 9:16 2D character art via Cloudflare FLUX, falling back to FREE HF ZeroGPU Spaces."""
+    global _CF_QUOTA_EXHAUSTED
 
     full_prompt = (
         f"{prompt}, {art_style}, flat 2D vector Indian mythological storybook illustration, "
@@ -341,24 +434,34 @@ def generate_ai_image(prompt: str, art_style: str, out_path: Path) -> bool:
         "vertical 9:16 composition, no 3D render, no photorealism, no horns, no demonized heroes, "
         "no Western fantasy armor, no deformed hands, no text, no watermark"
     )
-    url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell"
-    headers = {"Authorization": f"Bearer {CF_API_TOKEN}", "Content-Type": "application/json"}
-    payload = {"prompt": full_prompt, "steps": 4}
 
-    for attempt in range(3):
-        try:
-            r = requests.post(url, headers=headers, json=payload, timeout=120)
-            if r.status_code == 200:
-                b64_img = r.json().get("result", {}).get("image")
-                if b64_img:
-                    out_path.write_bytes(base64.b64decode(b64_img))
-                    return True
-            print(f"[visuals] CF FLUX attempt {attempt + 1}/3 returned {r.status_code}: {r.text[:160]}")
-            if r.status_code == 429 and "daily free allocation" in r.text.lower():
-                return False
-        except Exception as exc:
-            print(f"[visuals] CF FLUX attempt {attempt + 1}/3 error: {exc}")
-        time.sleep(4)
+    # 1. Primary: Cloudflare Workers AI FLUX.1-schnell (skipped immediately if daily quota hit)
+    if CF_ACCOUNT_ID and CF_API_TOKEN and not _CF_QUOTA_EXHAUSTED:
+        url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell"
+        headers = {"Authorization": f"Bearer {CF_API_TOKEN}", "Content-Type": "application/json"}
+        payload = {"prompt": full_prompt, "steps": 4}
+
+        for attempt in range(3):
+            try:
+                r = requests.post(url, headers=headers, json=payload, timeout=120)
+                if r.status_code == 200:
+                    b64_img = r.json().get("result", {}).get("image")
+                    if b64_img:
+                        out_path.write_bytes(base64.b64decode(b64_img))
+                        return True
+                print(f"[visuals] CF FLUX attempt {attempt + 1}/3 returned {r.status_code}: {r.text[:160]}")
+                if r.status_code == 429 and "daily free allocation" in r.text.lower():
+                    _CF_QUOTA_EXHAUSTED = True
+                    print("[visuals] CF daily neuron quota hit — switching remaining scenes to FREE HF ZeroGPU Spaces!")
+                    break
+            except Exception as exc:
+                print(f"[visuals] CF FLUX attempt {attempt + 1}/3 error: {exc}")
+            time.sleep(3)
+
+    # 2. FREE Backup: Hugging Face ZeroGPU FLUX.1-schnell / FLUX.1-merged / SDXL-Lightning
+    if _generate_hf_space_image(full_prompt, out_path, seed=seed):
+        return True
+
     return False
 
 
@@ -503,7 +606,7 @@ def render_reel(category: str, script: dict) -> None:
             if char_details
             else sc["image_prompt"]
         )
-        got_ai = generate_ai_image(final_prompt, art_style, img_p)
+        got_ai = generate_ai_image(final_prompt, art_style, img_p, seed=1000 + i * 73)
         if got_ai:
             image_paths.append(img_p)
             is_procedural_flags.append(False)
@@ -511,6 +614,14 @@ def render_reel(category: str, script: dict) -> None:
             print(f"[scene {i + 1}/{len(scenes)}] Using live cosmic 2.5D VFX backdrop.")
             image_paths.append(None)
             is_procedural_flags.append(True)
+
+    ai_image_count = sum(1 for p in image_paths if p is not None)
+    print(f"  [visuals] Real AI character scenes generated: {ai_image_count}/{len(scenes)}")
+    if ai_image_count == 0:
+        raise RuntimeError(
+            "All AI image generators (Cloudflare FLUX + FREE HF ZeroGPU Spaces) failed — "
+            "aborting instead of posting an empty mandala-only reel!"
+        )
 
     total_duration = sum(sa.duration for sa in raw_audios)
 
