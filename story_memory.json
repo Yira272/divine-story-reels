@@ -7,5 +7,14 @@
     "sound_mood": "dark_mystery",
     "opening_hook": "Jab sharir chhutta hai aur praan alag hote hain... tab insaan ki aankhein khuli ki khuli r",
     "next_improvement": "Add sharper suspenseful sound cues during Yamdoot entrance to boost viewer retention."
+  },
+  {
+    "topic": "The Secret Sacrifice of Jatayu",
+    "category": "ramayan",
+    "hook_style": "warning_omen",
+    "story_archetype": "sacrifice_twist",
+    "sound_mood": "epic_war",
+    "opening_hook": "Pran bachane ki aas chhodi... jab aasman mein gunji cheekh!",
+    "next_improvement": "Include a sharp heartbeat audio cue just before the heroic impact to maximize tension."
   }
 ]
