@@ -20,7 +20,7 @@ permissions:
 jobs:
   build_and_post:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 25
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -94,27 +94,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="reel-$(date +%Y%m%d-%H%M%S)"
-          gh release create "$TAG" output.mp4 --prerelease --title "$TAG" --notes "Automated animated reel (pending approval)"
+          gh release create "$TAG" output.mp4 --title "$TAG" --notes "Automated animated reel"
           VIDEO_URL=$(gh release view "$TAG" --json assets --jq '.assets[0].url')
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "video_url=$VIDEO_URL" >> "$GITHUB_OUTPUT"
 
-      - name: Ask Telegram Approval
-        id: tg_approval
-        if: ${{ !inputs.dry_run }}
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          VIDEO_PATH: output.mp4
-          CAPTION_PATH: caption.txt
-          VIDEO_URL: ${{ steps.release.outputs.video_url }}
-          RELEASE_TAG: ${{ steps.release.outputs.tag }}
-          APPROVAL_TIMEOUT_MINUTES: ${{ vars.APPROVAL_TIMEOUT_MINUTES || '45' }}
-        run: python src/telegram_approval.py approve
-
       - name: Trigger Make Instagram Upload
         id: ig_upload
-        if: ${{ !inputs.dry_run && (steps.tg_approval.outputs.decision == 'approved' || steps.tg_approval.outputs.decision == 'skipped_no_config') }}
+        if: ${{ !inputs.dry_run }}
         env:
           MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
           VIDEO_URL: ${{ steps.release.outputs.video_url }}
@@ -123,15 +110,16 @@ jobs:
           python -c "import os, requests; r=requests.post(os.environ['MAKE_WEBHOOK_URL'], json={'video_url': os.environ['VIDEO_URL'], 'caption': os.environ['CAPTION']}); print(r.status_code, r.text); r.raise_for_status()"
 
       - name: Notify Telegram Posted
-        if: ${{ !inputs.dry_run && steps.tg_approval.outputs.decision == 'approved' && steps.ig_upload.outcome == 'success' }}
+        if: ${{ !inputs.dry_run && steps.ig_upload.outcome == 'success' }}
+        continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          TELEGRAM_NOTIFY_TEXT: "🎉 Approved Reel sent to Instagram (@eternal.stories.hq)!\nRelease: ${{ steps.release.outputs.tag }}"
+          TELEGRAM_NOTIFY_TEXT: "🎉 New Reel auto-posted to Instagram (@eternal.stories.hq)!\nWatch: ${{ steps.release.outputs.video_url }}"
         run: python src/telegram_approval.py notify
 
       - name: Save used topics and category rotation
-        if: ${{ !inputs.dry_run && (steps.tg_approval.outputs.decision == 'approved' || steps.tg_approval.outputs.decision == 'skipped_no_config') }}
+        if: ${{ !inputs.dry_run }}
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
