@@ -246,8 +246,8 @@ ANTI-REPEAT RULE:
 - Baar-baar "Curse of..." wali kahani mat chuno — aaj strictly **{category.upper()}** focus pe banao!
 {memory_block}
 STRICT CHARACTER MATCH RULE:
-- At least 75% of scenes MUST show expressive visible mythological characters in action (never make an entire reel abstract symbols!).
-- Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF usi character ka exact naam likho (jaise ["Hanuman"] ya ["Krishna", "Arjuna"]). Cosmic scene ho toh [].
+- EVERY SINGLE SCENE (all 8-10 scenes!) MUST show expressive visible mythological characters acting out the story (even in cosmic/time-dilation scenes — show Brahma, Vishnu, Shiva, Narad, or the king/sage observing or interacting with the cosmos, never an abstract empty mandala or blank sky!).
+- Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF usi character ka exact naam likho (jaise ["Hanuman"] ya ["Krishna", "Arjuna"]).
 - "characters" object me har character ka exact accurate traditional Indian mythological look likho (age, skin tone, hair/beard, tilak, attire color, golden mukut/crown, weapon).
 - Yamaraj, Yamdoot, Shani, Mahadev aur sabhi Hindu deities/beings ko HAMESHA authentic regal ancient Indian look do (golden mukut, silk dhoti, tilak, gada/pasha/trishul, calm commanding expression). KABHI bhi horns, fangs, red demon eyes, ya spiky Western devil armor mat describe karo!
 - "image_prompt" me dramatic scene action likho — koi random monster ya Western fantasy armor mat add karo.
@@ -328,6 +328,7 @@ Valid `motion` values: zoom_in, zoom_out, pan_up, pan_down.
 
 
 _CF_QUOTA_EXHAUSTED = False
+_HF_ZEROGPU_EXHAUSTED = False
 _HF_IMAGE_CLIENTS: dict[str, object] = {}
 
 
@@ -367,6 +368,9 @@ def _save_image_result(src: str, out_path: Path) -> bool:
 
 def _generate_hf_space_image(full_prompt: str, out_path: Path, seed: int = 42) -> str | None:
     """FREE Hugging Face ZeroGPU image fallback using existing HF_TOKEN (zero new keys!)."""
+    global _HF_ZEROGPU_EXHAUSTED
+    if _HF_ZEROGPU_EXHAUSTED:
+        return None
     try:
         from gradio_client import Client
     except Exception as exc:
@@ -419,7 +423,12 @@ def _generate_hf_space_image(full_prompt: str, out_path: Path, seed: int = 42) -
                 return space_id
             print(f"[visuals] HF Space '{space_id}' returned no valid image: {res}")
         except Exception as exc:
-            print(f"[visuals] HF Space '{space_id}' unavailable: {str(exc)[:220]}")
+            msg = str(exc)
+            print(f"[visuals] HF Space '{space_id}' unavailable: {msg[:220]}")
+            if "zerogpu runs limit" in msg.lower():
+                _HF_ZEROGPU_EXHAUSTED = True
+                print("[visuals] HF ZeroGPU daily quota reached — skipping remaining HF image calls.")
+                return None
     return None
 
 
@@ -601,10 +610,16 @@ def render_reel(category: str, script: dict) -> None:
 
         char_names = sc.get("characters_in_scene", [])
         char_details = "; ".join(f"{name}: {characters[name]}" for name in char_names if name in characters)
+        scene_prompt = str(
+            sc.get("image_prompt")
+            or sc.get("caption_hinglish")
+            or sc.get("narration")
+            or "Epic Indian Hindu mythology storytelling scene with radiant divine characters"
+        ).strip()
         final_prompt = (
-            f"Focus strictly on {char_details}. Scene action: {sc['image_prompt']}"
+            f"Focus strictly on {char_details}. Scene action: {scene_prompt}"
             if char_details
-            else sc["image_prompt"]
+            else scene_prompt
         )
         got_ai = generate_ai_image(final_prompt, art_style, img_p, seed=1000 + i * 73)
         if got_ai:
@@ -646,9 +661,15 @@ def render_reel(category: str, script: dict) -> None:
 
         rendered_ai = False
         if i in ai_scenes and img_p is not None and not is_proc:
+            clip_prompt = str(
+                sc.get("image_prompt")
+                or sc.get("caption_hinglish")
+                or sc.get("narration")
+                or "Indian mythological scene"
+            ).strip()
             rendered_ai = generate_ai_video_clip(
                 image_path=img_p,
-                prompt=sc["image_prompt"],
+                prompt=clip_prompt,
                 fal_key=FAL_KEY,
                 model_id=FAL_VIDEO_MODEL,
                 category=category,
