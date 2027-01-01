@@ -65,6 +65,19 @@ jobs:
             caption.txt
           retention-days: 7
 
+      - name: Publish 1-tap phone preview (dry_run only)
+        if: ${{ inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f output.mp4 ]; then exit 0; fi
+          gh release delete preview-latest --yes --cleanup-tag || true
+          gh release create preview-latest output.mp4 --prerelease --title "Latest Preview Reel (Not Posted on IG)" --notes "Dry-run preview from workflow run #${{ github.run_number }}. Tap output.mp4 below to watch before posting live."
+          PREVIEW_URL=$(gh release view preview-latest --json assets --jq '.assets[0].url')
+          echo "PREVIEW_MP4_URL=$PREVIEW_URL"
+          echo "### Preview Ready (Not Posted on Instagram)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Direct MP4: $PREVIEW_URL" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload video and Trigger Make
         if: ${{ !inputs.dry_run }}
         env:
