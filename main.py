@@ -305,12 +305,21 @@ ANTI-REPEAT & AUTHENTICITY RULE:
 - Koi bilkul NAYA, authentic Puranic/Vedic/Ramayan/Mahabharat/Garud Puran story chuno (NEVER invent fake myths!) jo is list me na ho (EXACT ya similar topic bhi FORBIDDEN hai!): {used[-40:]}.
 - Baar-baar "Curse of..." wali kahani mat chuno — aaj strictly **{category.upper()}** focus pe banao!
 {memory_block}{insights_block}
-STRICT CHARACTER MATCH & SCENE-ACCURACY RULE:
-- EVERY SINGLE SCENE (ALL 9 to 10 scenes!) MUST show expressive visible mythological characters acting out the EXACT action in that scene's "narration" (even in cosmic/time-dilation scenes — show Brahma, Vishnu, Shiva, Narad, or the king/sage observing or interacting with the cosmos, never an abstract empty mandala or blank sky!).
-- Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF un characters ka exact naam likho jo us frame me clearly dikh rahe hain (max 2 main characters per scene, e.g. ["Vishnu"] ya ["Brahma", "Madhu"]).
-- "characters" object me har character ka exact accurate traditional Indian mythological look likho (exact number of arms/heads if divine e.g. four-armed Vishnu or four-headed Brahma, skin tone, hair/beard, tilak, attire/dhoti color, golden mukut/crown with red jewel, signature weapon/prop).
-- Yamaraj, Yamdoot, Shani, Mahadev aur sabhi Hindu deities/beings ko HAMESHA authentic regal ancient Indian look do (golden mukut, silk dhoti, tilak, gada/pasha/trishul, calm commanding expression). KABHI bhi Western devil armor mat describe karo!
-- "image_prompt" MUST visually mirror that scene's exact "narration" verb & key object — specify: (1) camera shot angle (wide establishing / medium hero / low-angle confrontation / emotional close-up — vary across scenes!), (2) exact pose & facial expression, (3) exact story prop/event mentioned in narration (e.g. "four glowing ancient palm-leaf Vedas manuscripts", "mighty golden bow drawn with divine fire arrow", "hand raised in blessing mudra"), (4) sky lighting matching the scene's mood (twilight indigo / warm magenta-peach sunrise / storm crimson / divine golden dawn), and (5) position characters in the lower-middle 60% of the vertical 9:16 frame with generous clean uncluttered sky headroom in the top 30% so crowns NEVER touch the top banner title or gold keyword plaque!
+STRICT CHARACTER MATCH, ANATOMY & DETAILED SCENE RULE:
+- EVERY SINGLE SCENE (ALL 8 to 9 scenes!) MUST show expressive visible mythological characters acting out the EXACT moment in that scene's "narration".
+- Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF un characters ka exact naam likho jo us frame me clearly dikh rahe hain (max 2 main characters per scene, e.g. ["Vishnu"] ya ["Brahma", "Kumbhkaran"]).
+- "characters" object = IMMUTABLE CHARACTER DESIGN BIBLE! Har character ke liye exact permanent visual traits likho jo EK BHI scene mein nahi badlenge: exact number of heads & arms, skin color, age, exact beard/clean-shaven/hair style, tilak shape/color, exact golden crown/mukut shape with jewel, exact upper+lower attire colors & jewelry, signature weapon/prop.
+- TRADITIONAL HINDU ICONOGRAPHY ANATOMY CHEAT-SHEET (NEVER HALLUCINATE EXTRA ARMS OR WRONG HEADS!):
+  * Normal kings, warriors, demons, sages, devotees & human-form gods (Rama, Lakshman, Hanuman, Arjuna, Karna, Krishna, Kumbhkaran, Narad, Vikram, Betal, Yamraj, Yamdoot, Shani, Shiva standard form): STRICTLY "EXACTLY 2 arms and 1 head"!
+  * Vishnu / Narayan / Narasimha: "EXACTLY 4 arms and 1 head" (holding conch, chakra, mace, lotus).
+  * Brahma: "4 heads (3 visible symmetrically) and 4 arms, pure white beard, white-and-gold/crimson silk robes, seated on blooming pink lotus".
+  * Ravan: "10 crowned heads arranged neatly in a symmetrical arc behind 1 central head, ornate dark-gold armor".
+  * Devi / Durga / Kali: explicitly write exact arm count (4 or 8) and authentic ornaments.
+  * NEVER give Yamaraj/Yamdoot/asuras Western devil horns or medieval knight armor — always regal ancient Indian crowns, tilak, silk dhotis, ornate gold armlets!
+- "image_prompt" MUST describe a **RICH, CINEMATIC, HIGHLY DETAILED 3-LAYER STORY ENVIRONMENT** matching the narration (NEVER a blank empty sky or sparse flat backdrop!):
+  1. **Foreground:** water ripples, lotus petals, glowing brass oil lamps/diyas, carved marble steps, drifting embers/sparks, stone railings, or foreground foliage framing depth.
+  2. **Midground:** exact camera angle (wide / medium / low-angle confrontation / emotional close-up — vary across scenes!), exact character pose & facial expression, exact story props (glowing Vedas manuscripts, drawn golden bow, sacred fire altar, royal throne, golden chariot).
+  3. **Background:** rich authentic ancient Indian setting — ornate carved temple spires, golden Lanka domes, grand palace pillars with banners, Himalayan snowy peaks, cosmic Milky Ocean & swirling starry nebulae, glowing battlefield clouds — keeping **ONLY the top 25% sky relatively clean** for the gold Devanagari keyword plaque!
 
 MANDATORY 60-90 SECOND COMPLETE VIRAL STORY FORMULA (EXACTLY 8 TO 9 SCENES, 165-205 HINDI WORDS TOTAL — KAHANI PURI HONI CHAHIYE, 90s SE ZYADA LAMBI NAHI!):
 1. Scene 1 (emotion: "hook"): FIRST 6-7 WORDS = INSTANT CURIOSITY PUNCH + gripping tease! (15-20 Hindi words)
@@ -329,15 +338,15 @@ HUMAN VOICEOVER, HINGLISH CAPTIONS & GOLD KEYWORD PLAQUE RULE:
 - DO NOT write [brackets] or <tags> inside "narration"; put the feeling ONLY in the "emotion" field!
 - "caption_hinglish": Exact natural Roman-Hindi (Hinglish) transliteration of "narration" with `...` pauses preserved, NO Devanagari, NO emojis!
 - "key_label": 1-2 short Devanagari Hindi memory-anchor words shown inside a glowing gold-bordered plum plaque above the character (e.g. "योग निद्रा", "मधु", "कैटभ", "घमंड", "वरदान", "छल", "संकट", "अंत"). Leave "" only if unnecessary!
-- "title_hinglish": Ultra-short viral 3-4 word Roman-Hindi banner title (e.g. "VED KAISE BACHE?", "5000 SAAL YUDDH", "BRAHMALOK KA SAFAR").
+- "title_hinglish": Ultra-short viral 3-4 word Roman-Hindi banner title (double-check spelling! e.g. "KUMBHKARAN KI NEEND", "VED KAISE BACHE?", "5000 SAAL YUDDH").
 - "location_badge": 1-2 word realm/location pill label (e.g. "KSHIRSAGAR", "BRAHMALOK", "VAIKUNTH", "KAILASH", "LANKA").
 - Valid "emotion" values: hook, dramatic, suspense, whisper, intense, awe, sad, emotional, calm.
 - Valid "sfx_cue" values: boom, whoosh, bell, thunder, shankh, heartbeat, riser, sparkle, none.
 - Valid "hook_style" values: shock_number, paradox_question, dialogue_drop, forbidden_secret, warning_omen, ironic_mistake.
 - Valid "story_archetype" values: cosmic_scale, sacrifice_twist, karma_secret, origin_legend, moral_dilemma, hidden_battle.
 
-LOCKED VISUAL STYLE (clean cosmic-minimalist 2D flat vector explainer matching @anuragsir__ — NO 3D render, NO cluttered busy textures, NO photorealism!):
-"Clean 2D flat-shaded digital vector cartoon explainer illustration of Hindu mythology, uniform crisp dark ink outlines, iconic serene stylized silhouettes, deep cosmic twilight purple-indigo or warm magenta-peach sunrise sky gradient, calm horizontal ocean ripples, soft radial sunbeams and subtle glowing floating orbs, character placed in lower-middle 60% with generous clean negative sky headroom in the top 30%, vibrant jewel-toned outfits and ornate gold crown with red jewel, vertical 9:16 composition"
+LOCKED VISUAL STYLE (richly detailed cinematic 2D digital vector illustration of Hindu mythology — NO 3D render, NO sparse empty flat background, NO photorealism!):
+"Richly detailed 2D cel-shaded digital vector illustration of Hindu mythology, uniform crisp dark ink outlines, ornate authentic ancient Indian architecture and cosmic scenery, layered foreground-midground-background storytelling depth, atmospheric volumetric sunbeams, glowing floating embers/diyas/lotus petals and starry sky gradients, vibrant jewel-toned royal outfits and intricate golden crowns with red jewels, characters placed in the lower-middle 60% with clean uncluttered sky headroom in the top 25% for plaque text, vertical 9:16 composition"
 
 Return STRICT JSON only (no markdown fences):
 {{
@@ -350,9 +359,9 @@ Return STRICT JSON only (no markdown fences):
   "next_improvement": "One crisp tip (max 20 words) to make the NEXT reel's storytelling even stronger",
   "animation_style": "One of: cosmic_nebula, sacred_fire, mystic_horror, divine_radiance",
   "sound_mood": "One of: cosmic_synth, epic_war, dark_mystery, divine_devotional",
-  "art_style": "Clean 2D flat-shaded digital vector cartoon explainer illustration of Hindu mythology, uniform crisp dark ink outlines, iconic serene stylized silhouettes, deep cosmic twilight purple-indigo or warm magenta-peach sunrise sky gradient, calm horizontal ocean ripples, soft radial sunbeams and subtle glowing floating orbs, character placed in lower-middle 60% with generous clean negative sky headroom in the top 30%, vibrant jewel-toned outfits and ornate gold crown with red jewel, vertical 9:16 composition",
+  "art_style": "Richly detailed 2D cel-shaded digital vector illustration of Hindu mythology, uniform crisp dark ink outlines, ornate authentic ancient Indian architecture and cosmic scenery, layered foreground-midground-background storytelling depth, atmospheric volumetric sunbeams, glowing floating embers/diyas/lotus petals and starry sky gradients, vibrant jewel-toned outfits and intricate golden crowns with red jewels, characters placed in the lower-middle 60% with clean uncluttered sky headroom in the top 25% for plaque text, vertical 9:16 composition",
   "characters": {{
-    "CharacterName": "exact accurate clean 2D flat vector character description (same face, skin tone, exact number of arms/heads, crown, attire, signature weapon across ALL scenes)"
+    "CharacterName": "EXACTLY [N] arms and [M] head(s), exact age, skin tone, face & beard/hair, tilak, exact golden mukut design, exact dhoti/angavastra colors, gold jewelry, signature weapon/prop (IMMUTABLE across ALL scenes)"
   }},
   "caption": "Hindi/Hinglish question hook + 2-line epic tease + comment question + DM share line + ONLY 4-5 targeted hashtags",
   "scenes": [
@@ -363,7 +372,7 @@ Return STRICT JSON only (no markdown fences):
       "emotion": "dramatic",
       "sfx_cue": "shankh",
       "characters_in_scene": ["CharacterName"],
-      "image_prompt": "Exact camera framing (wide/medium/close-up/low-angle), literal narrated action & pose, facial expression, exact story props/weapons/iconography, mood-matched sky gradient, character positioned in lower-middle 60% with clean uncluttered top 30% sky headroom",
+      "image_prompt": "Richly detailed 3-layer scene: Foreground details, Midground camera angle/pose/action/props matching narration verbatim, Background authentic temple/palace/cosmic scenery with mood-matched sky lighting, top 25% sky relatively clean",
       "motion": "zoom_in"
     }}
   ]
@@ -569,21 +578,25 @@ def generate_ai_image(
             ref_bytes_list.append(data)
 
     ref_prefix = (
-        "Using the provided reference image(s) strictly for consistent 2D flat-vector art style, "
-        "uniform crisp dark ink line weight, color harmony, and matching character face/crown/skin tone/attire — "
-        "draw a brand-new dynamic scene, pose, and camera angle accurately depicting this moment: "
+        "STRICT CHARACTER IDENTITY LOCK: Preserve the EXACT same character face, skin tone, facial hair/beard, "
+        "tilak, crown shape & jewel, exact number of heads and arms, jewelry, and exact garment colors from the provided "
+        "reference character portrait(s) — NEVER redesign, alter age, add extra limbs, or swap outfits! "
+        "Now render that EXACT character inside a richly detailed, story-accurate new scene with authentic ancient Indian "
+        "background architecture/scenery, new camera angle, and natural expressive pose: "
         if ref_bytes_list
         else ""
     )
 
     base_prompt = (
         f"{prompt}, {art_style}, "
-        "clean flat-shaded 2D vector Hindu mythology explainer illustration, "
-        "uniform crisp dark ink outlines, serene iconic stylized silhouettes, "
-        "deep cosmic purple-indigo or warm magenta-peach sunrise sky gradient, "
-        "soft radial sunbeams, gentle horizontal water ripples, floating glowing orbs, "
-        "generous clean upper sky space for caption plaque, vertical 9:16 portrait composition, "
-        "no 3D render, no photorealism, no cluttered textures, no deformed hands, no text, no watermark"
+        "richly detailed 2D cel-shaded digital vector illustration of Hindu mythology, "
+        "uniform crisp dark ink outlines, layered foreground-midground-background depth, "
+        "ornate authentic ancient Indian environment (temple carvings, palace pillars, lotus waters, glowing diyas, "
+        "atmospheric volumetric sunbeams, floating embers, starry sky gradients), "
+        "anatomically accurate hands and limbs, serene expressive faces, clean uncluttered top 25% sky headroom, "
+        "vertical 9:16 portrait composition, "
+        "no extra arms, no extra hands, no extra fingers, no extra heads, no merged faces, no costume swap, "
+        "no deformed anatomy, no Western devil armor, no chibi toddler look, no 3D render, no photorealism, no text, no watermark"
     )
     ref_prompt = f"{ref_prefix}{base_prompt}" if ref_bytes_list else base_prompt
 
@@ -736,14 +749,58 @@ def _mix_scene_audio(voice_path: Path, out_audio: Path, duration: float, scene_i
 
 
 LOCKED_ART_STYLE = (
-    "Clean 2D flat-shaded digital vector cartoon explainer illustration of Hindu mythology, "
-    "uniform crisp dark ink outlines, graceful iconic stylized proportions, serene faces, "
-    "deep cosmic twilight purple-indigo or warm magenta-peach sunrise sky gradient, calm horizontal ocean ripples, "
-    "soft radial sunbeams and subtle glowing floating orbs, character placed in the lower-middle 60% of the vertical frame "
-    "with generous clean negative sky headroom in the top 30% so crowns never touch the top edge, "
-    "vibrant jewel-toned outfits and ornate gold crown with red jewel, authentic Indian iconography, "
-    "no 3D render, no photorealism, no cluttered busy background, no chibi toddler look, vertical 9:16 composition"
+    "Richly detailed 2D cel-shaded digital vector illustration of Hindu mythology, "
+    "uniform crisp dark ink outlines, graceful accurate adult anatomy and iconic proportions, "
+    "layered foreground-midground-background storytelling environment with ornate ancient Indian palace pillars, "
+    "carved temple spires, cosmic milky oceans, glowing brass oil lamps, lotus clusters, floating embers or stardust, "
+    "dramatic volumetric golden-hour or cosmic purple-indigo twilight lighting, vibrant jewel-toned silk garments and "
+    "intricate golden crowns with red jewels, characters placed in the lower-middle 60% with clean uncluttered sky headroom "
+    "in the top 25% for plaque text, no 3D render, no photorealism, no extra arms or merged heads, vertical 9:16 composition"
 )
+
+
+def _generate_character_anchors(
+    characters: dict[str, str],
+    scenes: list[dict],
+    art_style: str,
+    temp_dir: Path,
+) -> dict[str, Path]:
+    """Pre-generate 1 clean canonical solo portrait sheet per recurring character (max 3).
+
+    Guarantees that even if Scene 1 is a wide multi-character shot or battle, EVERY recurring
+    deity/hero/villain keeps the EXACT same face, skin tone, beard, crown, arm count & outfit
+    across all scenes!
+    """
+    counts: dict[str, int] = {}
+    for sc in scenes:
+        for raw_n in sc.get("characters_in_scene") or []:
+            n = str(raw_n).strip()
+            if n and n in characters:
+                counts[n] = counts.get(n, 0) + 1
+
+    recurring = [name for name, cnt in sorted(counts.items(), key=lambda kv: -kv[1]) if cnt >= 2][:3]
+    anchors: dict[str, Path] = {}
+    for idx, name in enumerate(recurring):
+        safe = re.sub(r"[^a-z0-9_]+", "_", name.lower()).strip("_") or f"char{idx}"
+        out_p = temp_dir / f"char_anchor_{idx}_{safe}.png"
+        desc = str(characters[name]).strip()
+        sheet_prompt = (
+            f"Canonical character design reference portrait of {name} alone, centered front-facing three-quarter waist-up pose, "
+            f"neutral calm heroic expression, full unobstructed silhouette on a soft uncluttered twilight indigo-peach sky backdrop: "
+            f"{desc}"
+        )
+        print(f"  [char_sheet] Pre-generating locked reference sheet {idx + 1}/{len(recurring)} for '{name}' (appears in {counts[name]} scenes)...")
+        ok = generate_ai_image(
+            sheet_prompt,
+            art_style,
+            out_p,
+            seed=4100 + idx * 97,
+            ref_paths=None,
+            prefer_quality=(idx == 0),
+        )
+        if ok:
+            anchors[name] = out_p
+    return anchors
 
 
 def _merge_clips_with_smooth_xfade(
@@ -836,17 +893,21 @@ def render_reel(category: str, script: dict) -> None:
     )
     print(f"  [voice] Engine used: {voice_engine}")
 
-    # 2. Mix SFX & generate cohesive 2D flat vector explainer visuals
+    # 2. Pre-generate dedicated solo character reference sheets so faces/crowns/arms NEVER change across scenes!
+    char_anchors: dict[str, Path] = _generate_character_anchors(characters, scenes, art_style, temp_dir)
+    if char_anchors:
+        print(f"  [char_sheet] Locked {len(char_anchors)} canonical character(s): {list(char_anchors.keys())}")
+
+    # 3. Mix SFX, Whisper-align captions & generate richly detailed character-locked scenes
     raw_audios: list[SceneAudio] = []
     mixed_audio_paths: list[Path] = []
     image_paths: list[Path | None] = []
     is_procedural_flags: list[bool] = []
     style_anchor_path: Path | None = None
-    char_anchors: dict[str, Path] = {}
     valid_motions = ("zoom_in", "zoom_out", "pan_up", "pan_down")
 
     for i, (sc, voice_p) in enumerate(zip(scenes, voice_paths)):
-        print(f"[scene {i + 1}/{len(scenes)}] Generating clean 2D vector explainer art (emotion={sc.get('emotion', 'dramatic')})...")
+        print(f"[scene {i + 1}/{len(scenes)}] Generating richly detailed character-locked 2D scene (emotion={sc.get('emotion', 'dramatic')})...")
         mixed_p = temp_dir / f"audio_{i:02d}.mp3"
         img_p = temp_dir / f"img_{i:02d}.png"
 
@@ -876,23 +937,26 @@ def render_reel(category: str, script: dict) -> None:
             sc.get("image_prompt")
             or sc.get("caption_hinglish")
             or sc.get("narration")
-            or "Epic Indian Hindu mythology storytelling scene with radiant divine characters"
+            or "Epic richly detailed Indian Hindu mythology storytelling scene with radiant divine characters"
         ).strip()
-        final_prompt = (
-            f"Characters strictly present: {char_details}. Exact scene action: {scene_prompt}"
-            if char_details
-            else scene_prompt
-        )
 
-        # STRICT per-character anchor locking: ONLY pass reference image(s) for characters that
-        # already appeared — prevents one deity's face/beard from bleeding onto another (e.g. Kumbhkaran -> Brahma)!
+        # STRICT per-character anchor locking with explicit reference-slot mapping!
         ref_paths: list[Path] = []
+        ref_labels: list[str] = []
         for name in char_names:
             anchor = char_anchors.get(name)
             if anchor is not None and anchor not in ref_paths:
                 ref_paths.append(anchor)
+                ref_labels.append(f"Reference image {len(ref_paths)} = EXACT canonical appearance of {name}")
             if len(ref_paths) >= 2:
                 break
+
+        ref_map_txt = (" (" + "; ".join(ref_labels) + "). ") if ref_labels else " "
+        final_prompt = (
+            f"Characters strictly present:{ref_map_txt}{char_details}. Exact richly detailed 3-layer scene: {scene_prompt}"
+            if char_details
+            else scene_prompt
+        )
 
         got_ai = generate_ai_image(
             final_prompt,
@@ -900,7 +964,7 @@ def render_reel(category: str, script: dict) -> None:
             img_p,
             seed=1000 + i * 73,
             ref_paths=ref_paths,
-            prefer_quality=(i == 0),
+            prefer_quality=(i == 0 and not ref_paths),
         )
         if got_ai:
             image_paths.append(img_p)
