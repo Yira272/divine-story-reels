@@ -245,6 +245,67 @@ def _apply_scene_sfx(
         _add_whoosh(left, right, sr, max(0.0, start_s - 0.10), dur_s=0.55, amp=0.22, seed=seed)
 
 
+def _add_perc_tick(buf_l: np.ndarray, buf_r: np.ndarray, sr: int, start_s: float, amp: float = 0.08, seed: int = 11) -> None:
+    """Crisp modern trap/tabla off-beat micro-percussion tick for trendy pacing."""
+    i0 = int(start_s * sr)
+    n = min(int(0.055 * sr), len(buf_l) - i0)
+    if n <= 0 or i0 < 0:
+        return
+    rng = np.random.default_rng(seed)
+    t = np.arange(n, dtype=np.float32) / sr
+    noise = rng.standard_normal(n).astype(np.float32)
+    hp = np.diff(noise, prepend=0.0)
+    env = np.exp(-t * 85.0) * amp
+    buf_l[i0 : i0 + n] += hp * env * 0.90
+    buf_r[i0 : i0 + n] += hp * env * 1.10
+
+
+def _add_climax_riser_and_drop(
+    left: np.ndarray,
+    right: np.ndarray,
+    sr: int,
+    total_duration: float,
+    seed: int,
+) -> None:
+    """Add a subtle trendy tension riser into the story's ~68% twist/climax moment."""
+    if total_duration < 25.0:
+        return
+    drop_t = total_duration * 0.68
+    _add_riser(left, right, sr, max(0.0, drop_t - 1.8), dur_s=1.8, amp=0.22, seed=seed + 91)
+    _add_boom(left, sr, drop_t, dur_s=0.95, freq0=118.0, freq1=31.0, amp=0.40)
+    _add_boom(right, sr, drop_t, dur_s=0.95, freq0=114.0, freq1=30.0, amp=0.40)
+
+
+def _apply_trendy_pulse(
+    mood: str,
+    left: np.ndarray,
+    right: np.ndarray,
+    sr: int,
+    total_duration: float,
+    rng: random.Random,
+    seed: int,
+) -> None:
+    """Layer a subtle modern rhythmic pulse so the BGM feels like a trendy viral Reel."""
+    step = {
+        "epic_war": rng.uniform(0.32, 0.39),
+        "dark_mystery": rng.uniform(0.42, 0.50),
+        "cosmic_synth": rng.uniform(0.38, 0.46),
+        "divine_devotional": rng.uniform(0.48, 0.58),
+    }.get(mood, 0.42)
+    pt = 0.0
+    k = 0
+    while pt < total_duration - 1.2:
+        progress = pt / max(1.0, total_duration)
+        vol = (0.045 + 0.055 * progress) * (0.7 if mood == "divine_devotional" else 1.0)
+        if k % 2 == 1:
+            _add_perc_tick(left, right, sr, pt, amp=vol, seed=seed + k * 13)
+        if mood in ("epic_war", "cosmic_synth") and k % 4 == 0 and pt > 2.0:
+            _add_boom(left, sr, pt, dur_s=0.24, freq0=88.0, freq1=36.0, amp=0.14 + 0.08 * progress)
+            _add_boom(right, sr, pt, dur_s=0.24, freq0=86.0, freq1=35.0, amp=0.14 + 0.08 * progress)
+        pt += step
+        k += 1
+
+
 def generate_story_soundtrack(
     *,
     mood: str,
@@ -353,6 +414,10 @@ def generate_story_soundtrack(
         while ct < total_duration - 1.5:
             _add_bell(left, right, sample_rate, ct, freq=rng.choice(scale_freqs) * rng.choice([2.0, 4.0]), dur_s=2.3, amp=0.13)
             ct += arp_gap * rng.uniform(0.85, 1.15)
+
+    # Layer trendy modern pulse + ~68% climax tension riser/drop
+    _apply_trendy_pulse(chosen_mood, left, right, sample_rate, total_duration, rng, seed)
+    _add_climax_riser_and_drop(left, right, sample_rate, total_duration, seed)
 
     # Layer story-based per-scene SFX cues!
     fallback_cues = {

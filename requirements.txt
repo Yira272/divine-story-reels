@@ -5,3 +5,4 @@ requests
 Pillow
 numpy
 gradio_client
+faster-whisper

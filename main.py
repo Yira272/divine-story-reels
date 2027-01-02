@@ -37,6 +37,7 @@ from src.audio_designer import generate_story_soundtrack, pick_sound_mood
 from src.subtitles import build_ass_subtitles
 from src.vfx_engine import pick_animation_style, render_animated_scene_clip
 from src.voice_engine import strip_audio_tags, synthesize_story_voices
+from src.whisper_align import align_scene_captions_whisper
 
 # Secrets from GitHub Actions (exact existing names + optional FAL_KEY for moving characters)
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -79,6 +80,7 @@ VIDEO_WIDTH = 1080
 VIDEO_HEIGHT = 1920
 VIDEO_FPS = 30
 SUBTITLE_FONT = "Noto Sans"
+XFADE_DUR = 0.42
 
 
 @dataclass
@@ -89,6 +91,7 @@ class SceneAudio:
     text: str
     caption_text: str = ""
     key_label: str = ""
+    word_timings: list[tuple[float, float, str]] | None = None
 
 
 def get_used_topics() -> list[str]:
@@ -165,14 +168,47 @@ _ARABIC_URDU_RE = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\u
 _DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 
 
-def _validate_devanagari_script(data: dict) -> str | None:
-    """Return error string if title or any scene narration contains Urdu/Arabic script or lacks Devanagari."""
+_TOPIC_STOPWORDS = {"the", "of", "and", "in", "to", "a", "an", "for", "with", "on", "by", "from", "how", "why", "secret", "story", "legend", "lord", "ka", "ki", "ke", "mein", "aur", "se"}
+
+
+def _topic_tokens(text: str) -> set[str]:
+    words = re.findall(r"[a-z0-9]+", (text or "").lower())
+    return {w for w in words if len(w) > 2 and w not in _TOPIC_STOPWORDS}
+
+
+def _is_duplicate_topic(topic: str, used_topics: list[str]) -> str | None:
+    norm = (topic or "").strip().lower()
+    if not norm:
+        return "empty topic"
+    new_tok = _topic_tokens(norm)
+    for old in used_topics:
+        old_norm = old.strip().lower()
+        if not old_norm:
+            continue
+        if norm == old_norm:
+            return old
+        old_tok = _topic_tokens(old_norm)
+        if new_tok and old_tok:
+            overlap = len(new_tok & old_tok) / min(len(new_tok), len(old_tok))
+            if overlap >= 0.60 and len(new_tok & old_tok) >= 2:
+                return old
+    return None
+
+
+def _validate_devanagari_script(data: dict, used_topics: list[str] | None = None) -> str | None:
+    """Return error string if script breaks Devanagari rules, repeats a topic, or is too short (<60s)."""
     title = str(data.get("title", "")).strip()
     if not title or _ARABIC_URDU_RE.search(title) or not _DEVANAGARI_RE.search(title):
         return f"invalid title script: {title!r}"
+    if used_topics is not None:
+        dup = _is_duplicate_topic(str(data.get("topic", "")), used_topics)
+        if dup:
+            return f"duplicate topic matching used topic {dup!r}"
     scenes = data.get("scenes", [])
-    if len(scenes) < 3:
-        return f"returned fewer than 3 scenes ({len(scenes)})"
+    min_scenes = 8 if used_topics is not None else 3
+    if len(scenes) < min_scenes:
+        return f"returned fewer than {min_scenes} scenes ({len(scenes)})"
+    total_words = 0
     for idx, sc in enumerate(scenes):
         narr = str(sc.get("narration", "")).strip()
         if not narr:
@@ -184,6 +220,9 @@ def _validate_devanagari_script(data: dict) -> str | None:
         kl = str(sc.get("key_label", "")).strip()
         if kl and _ARABIC_URDU_RE.search(kl):
             return f"scene {idx + 1} key_label contains forbidden Urdu/Arabic script: {kl!r}"
+        total_words += len(narr.split())
+    if used_topics is not None and total_words < 195:
+        return f"story too short ({total_words} Hindi words; need >= 195 for 60-90s complete Reel)"
     return None
 
 
@@ -261,27 +300,31 @@ STRICT SCRIPT / ALPHABET RULE (ZERO EXCEPTIONS):
 - Avoid Latin letters inside "narration" (numbers write in Hindi words or Devanagari).
 
 ANTI-REPEAT & AUTHENTICITY RULE:
-- Koi bilkul NAYA, authentic Puranic/Vedic/Ramayan/Mahabharat/Garud Puran story chuno (NEVER invent fake myths!) jo is list me na ho: {used[-30:]}.
+- Koi bilkul NAYA, authentic Puranic/Vedic/Ramayan/Mahabharat/Garud Puran story chuno (NEVER invent fake myths!) jo is list me na ho (EXACT ya similar topic bhi FORBIDDEN hai!): {used[-40:]}.
 - Baar-baar "Curse of..." wali kahani mat chuno — aaj strictly **{category.upper()}** focus pe banao!
 {memory_block}{insights_block}
 STRICT CHARACTER MATCH & SCENE-ACCURACY RULE:
-- EVERY SINGLE SCENE (all 8-10 scenes!) MUST show expressive visible mythological characters acting out the EXACT action in that scene's "narration" (even in cosmic/time-dilation scenes — show Brahma, Vishnu, Shiva, Narad, or the king/sage observing or interacting with the cosmos, never an abstract empty mandala or blank sky!).
+- EVERY SINGLE SCENE (ALL 9 to 10 scenes!) MUST show expressive visible mythological characters acting out the EXACT action in that scene's "narration" (even in cosmic/time-dilation scenes — show Brahma, Vishnu, Shiva, Narad, or the king/sage observing or interacting with the cosmos, never an abstract empty mandala or blank sky!).
 - Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF un characters ka exact naam likho jo us frame me clearly dikh rahe hain (max 2 main characters per scene, e.g. ["Vishnu"] ya ["Brahma", "Madhu"]).
 - "characters" object me har character ka exact accurate traditional Indian mythological look likho (exact number of arms/heads if divine e.g. four-armed Vishnu or four-headed Brahma, skin tone, hair/beard, tilak, attire/dhoti color, golden mukut/crown with red jewel, signature weapon/prop).
 - Yamaraj, Yamdoot, Shani, Mahadev aur sabhi Hindu deities/beings ko HAMESHA authentic regal ancient Indian look do (golden mukut, silk dhoti, tilak, gada/pasha/trishul, calm commanding expression). KABHI bhi Western devil armor mat describe karo!
-- "image_prompt" MUST visually mirror that scene's exact "narration" verb & key object — specify: (1) camera shot angle (wide establishing / medium hero / low-angle confrontation / emotional close-up — vary across scenes!), (2) exact pose & facial expression, (3) exact story prop/event mentioned in narration (e.g. "four glowing ancient palm-leaf Vedas manuscripts", "mighty golden bow drawn with divine fire arrow", "hand raised in blessing mudra"), (4) sky lighting matching the scene's mood (twilight indigo / warm magenta-peach sunrise / storm crimson / divine golden dawn), and (5) clean uncluttered upper 25% sky space for the gold keyword plaque!
+- "image_prompt" MUST visually mirror that scene's exact "narration" verb & key object — specify: (1) camera shot angle (wide establishing / medium hero / low-angle confrontation / emotional close-up — vary across scenes!), (2) exact pose & facial expression, (3) exact story prop/event mentioned in narration (e.g. "four glowing ancient palm-leaf Vedas manuscripts", "mighty golden bow drawn with divine fire arrow", "hand raised in blessing mudra"), (4) sky lighting matching the scene's mood (twilight indigo / warm magenta-peach sunrise / storm crimson / divine golden dawn), and (5) position characters in the lower-middle 60% of the vertical 9:16 frame with generous clean uncluttered sky headroom in the top 30% so crowns NEVER touch the top banner title or gold keyword plaque!
 
-VIRAL 720K-LIKE EXPLAINER STORY FORMULA (8 to 10 scenes, ~50-70 seconds — Conflict -> Pride/Trap -> Clever Twist -> Resolution!):
-1. Scene 1 (emotion: "hook"): FIRST 6-7 WORDS = INSTANT CURIOSITY PUNCH (zero slow intro!). Example: "Vishnu yoga-nidra mein... aur Ved gayab?", "5000 saal yuddh... fir ek chalaaki!", "20 minute = 11 crore saal?".
-2. Scene 2 (emotion: "awe" or "calm"): Serene cosmic setting & main deity/character introduction (clear visual anchor!).
-3. Scene 3-4 (emotion: "suspense"): Conflict / pride / threat rises (with striking scale or number, e.g., 5000 years, 14 lok).
-4. Scene 5-6 (emotion: "intense" or "emotional"): The fateful boon, ego, or clever trap (`घमंड` / `वरदान` / `छल`).
-5. Scene 7-8 (emotion: "dramatic" or "awe"): Goosebump clever twist / divine avatar reveal & climax!
-6. Final Scene (emotion: "calm" or "awe"): COMPLETE resolution + subtle loop-back line echoing Scene 1 + comment question ('Kya aapko ye katha pehle se pata thi?' / 'Har Har Mahadev') + DM share trigger!
+MANDATORY 60-90 SECOND COMPLETE VIRAL STORY FORMULA (EXACTLY 9 TO 10 SCENES, 240-310 HINDI WORDS TOTAL — KAHANI PURI HONI CHAHIYE, ADHURI BILKUL NAHI!):
+1. Scene 1 (emotion: "hook"): FIRST 6-7 WORDS = INSTANT CURIOSITY PUNCH + gripping tease! (18-24 Hindi words)
+2. Scene 2 (emotion: "awe" or "calm"): Serene cosmic setting & main deity/character introduction (clear visual anchor!). (26-34 words)
+3. Scene 3 (emotion: "suspense"): How the situation begins — who, where, why it mattered. (26-34 words)
+4. Scene 4 (emotion: "suspense"): Conflict / threat / striking scale or mystery deepens. (26-34 words)
+5. Scene 5 (emotion: "intense"): The fateful vow, pride, boon, or dangerous mistake (`घमंड` / `वरदान` / `छल`). (26-34 words)
+6. Scene 6 (emotion: "emotional"): Emotional stakes — helpless gods/people/devotee facing the crisis. (26-34 words)
+7. Scene 7 (emotion: "dramatic"): The goosebump clever twist / turning point! (26-34 words)
+8. Scene 8 (emotion: "intense" or "awe"): Epic climax / divine leela / victory revealed in full detail! (26-34 words)
+9. Scene 9 (emotion: "calm" or "awe"): COMPLETE resolution, deeper moral meaning ("ise humein yeh seekh milti hai..."). (26-34 words)
+10. Scene 10 (emotion: "calm"): Subtle loop-back line echoing Scene 1 + comment question ('Kya aapko ye katha pehle se pata thi?' / 'Har Har Mahadev') + DM share trigger! (20-26 words)
 
 HUMAN VOICEOVER, HINGLISH CAPTIONS & GOLD KEYWORD PLAQUE RULE:
 - "narration": Natural, measured, evocative Devanagari Hindi (देवनागरी हिंदी) — clear explanatory storytelling with dramatic pauses (`...`, `—`), questions (`?`), and emphasis (`!`).
-- Scene 1: punchy 6-8 word opening hook + crisp follow-up; other scenes 20 to 28 Hindi words (calm, measured 50-70s total!).
+- MINIMUM TOTAL: 230+ Devanagari Hindi words across 9-10 scenes (so video reliably runs **65 to 88 seconds**!).
 - DO NOT write [brackets] or <tags> inside "narration"; put the feeling ONLY in the "emotion" field!
 - "caption_hinglish": Exact natural Roman-Hindi (Hinglish) transliteration of "narration" with `...` pauses preserved, NO Devanagari, NO emojis!
 - "key_label": 1-2 short Devanagari Hindi memory-anchor words shown inside a glowing gold-bordered plum plaque above the character (e.g. "योग निद्रा", "मधु", "कैटभ", "घमंड", "वरदान", "छल", "संकट", "अंत"). Leave "" only if unnecessary!
@@ -293,7 +336,7 @@ HUMAN VOICEOVER, HINGLISH CAPTIONS & GOLD KEYWORD PLAQUE RULE:
 - Valid "story_archetype" values: cosmic_scale, sacrifice_twist, karma_secret, origin_legend, moral_dilemma, hidden_battle.
 
 LOCKED VISUAL STYLE (clean cosmic-minimalist 2D flat vector explainer matching @anuragsir__ — NO 3D render, NO cluttered busy textures, NO photorealism!):
-"Clean 2D flat-shaded digital vector cartoon explainer illustration of Hindu mythology, uniform crisp dark ink outlines, iconic serene stylized silhouettes, deep cosmic twilight purple-indigo or warm magenta-peach sunrise sky gradient, calm horizontal ocean ripples, soft radial sunbeams and subtle glowing floating orbs, ample clean negative sky space above the character, vibrant jewel-toned outfits and ornate gold crown with red jewel, vertical 9:16 composition"
+"Clean 2D flat-shaded digital vector cartoon explainer illustration of Hindu mythology, uniform crisp dark ink outlines, iconic serene stylized silhouettes, deep cosmic twilight purple-indigo or warm magenta-peach sunrise sky gradient, calm horizontal ocean ripples, soft radial sunbeams and subtle glowing floating orbs, character placed in lower-middle 60% with generous clean negative sky headroom in the top 30%, vibrant jewel-toned outfits and ornate gold crown with red jewel, vertical 9:16 composition"
 
 Return STRICT JSON only (no markdown fences):
 {{
@@ -306,7 +349,7 @@ Return STRICT JSON only (no markdown fences):
   "next_improvement": "One crisp tip (max 20 words) to make the NEXT reel's storytelling even stronger",
   "animation_style": "One of: cosmic_nebula, sacred_fire, mystic_horror, divine_radiance",
   "sound_mood": "One of: cosmic_synth, epic_war, dark_mystery, divine_devotional",
-  "art_style": "Clean 2D flat-shaded digital vector cartoon explainer illustration of Hindu mythology, uniform crisp dark ink outlines, iconic serene stylized silhouettes, deep cosmic twilight purple-indigo or warm magenta-peach sunrise sky gradient, calm horizontal ocean ripples, soft radial sunbeams and subtle glowing floating orbs, ample clean negative sky space above the character, vibrant jewel-toned outfits and ornate gold crown with red jewel, vertical 9:16 composition",
+  "art_style": "Clean 2D flat-shaded digital vector cartoon explainer illustration of Hindu mythology, uniform crisp dark ink outlines, iconic serene stylized silhouettes, deep cosmic twilight purple-indigo or warm magenta-peach sunrise sky gradient, calm horizontal ocean ripples, soft radial sunbeams and subtle glowing floating orbs, character placed in lower-middle 60% with generous clean negative sky headroom in the top 30%, vibrant jewel-toned outfits and ornate gold crown with red jewel, vertical 9:16 composition",
   "characters": {{
     "CharacterName": "exact accurate clean 2D flat vector character description (same face, skin tone, exact number of arms/heads, crown, attire, signature weapon across ALL scenes)"
   }},
@@ -319,7 +362,7 @@ Return STRICT JSON only (no markdown fences):
       "emotion": "dramatic",
       "sfx_cue": "shankh",
       "characters_in_scene": ["CharacterName"],
-      "image_prompt": "Exact camera framing (wide/medium/close-up/low-angle), literal narrated action & pose, facial expression, exact story props/weapons/iconography, mood-matched sky gradient, and clean uncluttered upper 25% sky space",
+      "image_prompt": "Exact camera framing (wide/medium/close-up/low-angle), literal narrated action & pose, facial expression, exact story props/weapons/iconography, mood-matched sky gradient, character positioned in lower-middle 60% with clean uncluttered top 30% sky headroom",
       "motion": "zoom_in"
     }}
   ]
@@ -334,8 +377,10 @@ Valid `motion` values: zoom_in, zoom_out, pan_up, pan_down.
             try:
                 resp = client.models.generate_content(model=model_name, contents=prompt)
                 data = _extract_json(resp.text)
-                script_err = _validate_devanagari_script(data)
+                script_err = _validate_devanagari_script(data, used_topics=used)
                 if script_err is None:
+                    total_w = sum(len(str(s.get("narration", "")).split()) for s in data.get("scenes", []))
+                    print(f"[script] Accepted {len(data['scenes'])} scenes, {total_w} Hindi words via {model_name}")
                     return data
                 last_err = RuntimeError(f"{model_name} failed validation: {script_err}")
                 print(f"[script] {model_name} attempt {attempt + 1}/3 rejected ({script_err}); retrying...")
@@ -693,10 +738,74 @@ LOCKED_ART_STYLE = (
     "Clean 2D flat-shaded digital vector cartoon explainer illustration of Hindu mythology, "
     "uniform crisp dark ink outlines, graceful iconic stylized proportions, serene faces, "
     "deep cosmic twilight purple-indigo or warm magenta-peach sunrise sky gradient, calm horizontal ocean ripples, "
-    "soft radial sunbeams and subtle glowing floating orbs, ample clean negative sky space above the character, "
+    "soft radial sunbeams and subtle glowing floating orbs, character placed in the lower-middle 60% of the vertical frame "
+    "with generous clean negative sky headroom in the top 30% so crowns never touch the top edge, "
     "vibrant jewel-toned outfits and ornate gold crown with red jewel, authentic Indian iconography, "
     "no 3D render, no photorealism, no cluttered busy background, no chibi toddler look, vertical 9:16 composition"
 )
+
+
+def _merge_clips_with_smooth_xfade(
+    clip_paths: list[Path],
+    audio_durations: list[float],
+    out_video: Path,
+    animation_style: str,
+    xfade_dur: float = XFADE_DUR,
+) -> None:
+    """Join clips with smooth cross-dissolves and gentle slide transitions synced to exact audio durations.
+
+    Each clip except the last is rendered with +xfade_dur tail padding, so overlapping by xfade_dur
+    at cumulative audio boundaries yields ZERO voice overlap and exact 1:1 caption/SFX sync!
+    """
+    if len(clip_paths) == 1:
+        subprocess.run(["ffmpeg", "-y", "-i", str(clip_paths[0].resolve()), "-c", "copy", str(out_video)], check=True)
+        return
+
+    if animation_style in ("sacred_fire", "epic_war"):
+        transitions = ("fade", "smoothleft", "dissolve", "smoothright")
+    else:
+        transitions = ("fade", "dissolve", "smoothleft", "fade", "smoothright")
+
+    inputs: list[str] = []
+    for cp in clip_paths:
+        inputs.extend(["-i", str(cp.resolve())])
+
+    fc_parts: list[str] = []
+    for idx in range(len(clip_paths)):
+        fc_parts.append(f"[{idx}:v]fps={VIDEO_FPS},format=yuv420p,settb=AVTB[v{idx}]")
+
+    prev = "v0"
+    offset = 0.0
+    for idx in range(1, len(clip_paths)):
+        offset += float(audio_durations[idx - 1])
+        tr = transitions[(idx - 1) % len(transitions)]
+        nxt = f"v{idx}"
+        out_lbl = "vout" if idx == len(clip_paths) - 1 else f"xf{idx}"
+        fc_parts.append(
+            f"[{prev}][{nxt}]xfade=transition={tr}:duration={xfade_dur:.3f}:offset={offset:.3f}[{out_lbl}]"
+        )
+        prev = out_lbl
+
+    cmd = [
+        "ffmpeg", "-y",
+        *inputs,
+        "-filter_complex", ";".join(fc_parts),
+        "-map", "[vout]",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+        "-pix_fmt", "yuv420p", "-r", str(VIDEO_FPS),
+        str(out_video),
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        print(f"[xfade] Smooth transition render failed ({res.stderr[-240:]}); falling back to hard concat.")
+        v_list = out_video.parent / "video_list.txt"
+        v_list.write_text("\n".join(f"file '{p.resolve()}'" for p in clip_paths) + "\n", encoding="utf-8")
+        subprocess.run(
+            ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(v_list), "-c", "copy", str(out_video)],
+            check=True,
+        )
+    else:
+        print(f"  [edit] Merged {len(clip_paths)} scenes with smooth xfade slide/dissolve transitions ({xfade_dur:.2f}s).")
 
 
 def render_reel(category: str, script: dict) -> None:
@@ -740,12 +849,13 @@ def render_reel(category: str, script: dict) -> None:
         mixed_p = temp_dir / f"audio_{i:02d}.mp3"
         img_p = temp_dir / f"img_{i:02d}.png"
 
-        dur = get_duration(voice_p) + 0.24
+        dur = get_duration(voice_p) + 0.46
         _mix_scene_audio(voice_p, mixed_p, dur, i, sound_mood)
 
         clean_text = strip_audio_tags(sc["narration"])
         caption_hinglish = strip_audio_tags(sc.get("caption_hinglish") or "") or clean_text
         key_label = strip_audio_tags(str(sc.get("key_label") or "")).strip()
+        word_timings = align_scene_captions_whisper(voice_p, caption_hinglish, dur)
         raw_audios.append(
             SceneAudio(
                 index=i,
@@ -754,6 +864,7 @@ def render_reel(category: str, script: dict) -> None:
                 text=clean_text,
                 caption_text=caption_hinglish,
                 key_label=key_label,
+                word_timings=word_timings,
             )
         )
         mixed_audio_paths.append(mixed_p)
@@ -832,6 +943,7 @@ def render_reel(category: str, script: dict) -> None:
         if motion not in valid_motions:
             motion = valid_motions[i % len(valid_motions)]
 
+        clip_dur = sa.duration + (XFADE_DUR if i < len(scenes) - 1 else 0.0)
         rendered_ai = False
         if i in ai_scenes and img_p is not None and not is_proc:
             clip_prompt = str(
@@ -846,7 +958,7 @@ def render_reel(category: str, script: dict) -> None:
                 fal_key=FAL_KEY,
                 model_id=FAL_VIDEO_MODEL,
                 category=category,
-                duration=sa.duration,
+                duration=clip_dur,
                 start_offset=cursor,
                 total_duration=total_duration,
                 out_clip=clip_p,
@@ -860,13 +972,13 @@ def render_reel(category: str, script: dict) -> None:
                 print(f"  [ai_video] Scene {i + 1} fell back cleanly to 2.5D Live-VFX.")
 
         if not rendered_ai:
-            print(f"  [vfx] Rendering {animation_style} scene {i + 1}/{len(scenes)} ({sa.duration:.1f}s, motion={motion})...")
+            print(f"  [vfx] Rendering {animation_style} scene {i + 1}/{len(scenes)} ({sa.duration:.1f}s + pad, motion={motion})...")
             render_animated_scene_clip(
                 image_path=img_p,
                 is_procedural=is_proc,
                 category=category,
                 motion=motion,
-                duration=sa.duration,
+                duration=clip_dur,
                 start_offset=cursor,
                 total_duration=total_duration,
                 out_clip=clip_p,
@@ -880,13 +992,14 @@ def render_reel(category: str, script: dict) -> None:
         scene_starts.append(cursor)
         cursor += sa.duration
 
-    # 3. Concat animated clips and narration audio
-    v_list = temp_dir / "video_list.txt"
-    v_list.write_text("\n".join(f"file '{p.resolve()}'" for p in clip_paths) + "\n", encoding="utf-8")
+    # 3. Merge animated clips with smooth xfade slide/dissolve transitions (zero audio overlap!)
     merged_video = temp_dir / "merged_video.mp4"
-    subprocess.run(
-        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(v_list), "-c", "copy", str(merged_video)],
-        check=True,
+    _merge_clips_with_smooth_xfade(
+        clip_paths=clip_paths,
+        audio_durations=[sa.duration for sa in raw_audios],
+        out_video=merged_video,
+        animation_style=animation_style,
+        xfade_dur=XFADE_DUR,
     )
 
     a_list = temp_dir / "audio_list.txt"
