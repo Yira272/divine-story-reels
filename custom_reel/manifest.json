@@ -1,20 +1,21 @@
 {
-  "topic": "Madhu Kaitabh Vadh and Restoration of Vedas by Lord Vishnu",
+  "topic": "Samudra Manthan Halahal Poison and Lord Shiva Neelkanth",
   "category": "gods",
-  "title": "मधु कैटभ वध और वेदों की रक्षा",
-  "title_hinglish": "5000 SAAL YUDDH",
+  "title": "भगवान शिव नीलकंठ कैसे बने?",
+  "title_hinglish": "SHIVA NEELKANTH KAISE BANE",
   "location_badge": "KSHIRSAGAR",
-  "hook_style": "shock_number",
-  "story_archetype": "hidden_battle",
-  "sound_mood": "epic_war",
-  "audio_seed": 2027,
-  "next_improvement": "Keep authentic Vedic conflict-pride-twist arc with crisp Devanagari keyword plaques.",
-  "caption": "Kya aapko pata tha ki Vishnu ji ke yoga-nidra mein jaate hi do asuron ne chaaron Ved chura liye the?\n\nMadhu aur Kaitabh ka yeh mahayuddh 5000 saal tak chala! Fir Bhagwan Vishnu ne kaise ek chalaaki se unka vadh kiya?\n\nVideo ko end tak dekhein aur comment mein likhein: Jai Shri Hari\nApne doston ke saath share zaroor karein!\n\n#hindumythology #lordvishnu #mythologyfacts #sanatandharma #pauranikkatha",
+  "hook_style": "paradox_question",
+  "story_archetype": "sacrifice_twist",
+  "animation_style": "divine_radiance",
+  "sound_mood": "divine_devotional",
+  "audio_seed": 3089,
+  "next_improvement": "Maintain authentic Puranic iconography, multi-voice dialogues, and smooth xfade transitions.",
+  "caption": "Jab Samudra Manthan se maha-vinaashak Halahal vish nikla... tab pure brahmand ko kisne aur kaise bachaya?\n\nSuniye Bhagwan Shiv ke sabse bade tyag aur Mata Parvati ke prem ki yeh pavitra katha — jab Mahadev 'Neelkanth' ban gaye!\n\nVideo ko end tak dekhein aur comment mein likhein: Har Har Mahadev\nApne parivaar aur doston ke saath share zaroor karein!\n\n#harharmahadev #lordshiva #neelkanth #samudramanthan #sanatandharma",
   "scenes": [
     {
-      "image": "custom_reel/scene_1.jpg",
-      "narration": "विष्णु योग निद्रा में थे... और चारों वेद गायब हो गए! यह महायुद्ध पाँच हज़ार साल चला—और अंत में एक ऐसी चालाकी हुई, जो आपके रोंगटे खड़े कर देगी!",
-      "caption_hinglish": "Vishnu yoga-nidra mein the... aur chaaron Ved gayab! Yeh yuddh 5000 saal chala—fir hui ek adbhut chalaaki!",
+      "image": "custom_reel/neelkanth/scene_1.jpg",
+      "narration": "जब अमृत के लिए समुद्र मंथन हुआ... तो पहले अमृत नहीं, सृष्टि को भस्म करने वाला हलाहल विष निकला! देवता और असुर दोनों भयभीत होकर पीछे हट गए।",
+      "caption_hinglish": "Jab amrit ke liye Samudra Manthan hua... to pehle amrit nahi, srishti jalane wala Halahal vish nikla! Devta aur asur bhaybhit ho gaye.",
       "key_label": "",
       "emotion": "hook",
       "sfx_cue": "boom",
@@ -22,52 +23,100 @@
       "style": "cosmic_nebula"
     },
     {
-      "image": "custom_reel/scene_2.jpg",
-      "narration": "क्षीरसागर में भगवान विष्णु की नाभि से एक दिव्य कमल खिला... और उस पर प्रकट हुए चार मुख वाले ब्रह्मा जी। पर तभी अंधेरे से दो भयानक असुर उभर आए!",
-      "caption_hinglish": "Vishnu ki naabhi se divya kamal khila... aur prakat hue Brahma ji. Tabhi andhere se ubhar aaye do asur!",
-      "key_label": "ब्रह्मा",
-      "emotion": "awe",
-      "sfx_cue": "sparkle",
+      "image": "custom_reel/neelkanth/scene_2.jpg",
+      "narration": "घबराए हुए ब्रह्मा जी कैलाश पहुँचे और बोले— हे महादेव! इस महाविष से संपूर्ण ब्रह्मांड जल रहा है, कृपया सृष्टि की रक्षा कीजिए!",
+      "caption_hinglish": "Ghabraaye hue Brahma ji Kailash pahunche aur bole— He Mahadev! Is mahavish se brahmand jal raha hai, kripya srishti ki raksha kijiye!",
+      "dialogue_segments": [
+        {
+          "speaker": "narrator",
+          "text": "घबराए हुए ब्रह्मा जी कैलाश पहुँचे और बोले...",
+          "text_hinglish": "Ghabraaye hue Brahma ji Kailash pahunche aur bole...",
+          "emotion": "suspense",
+          "voice_role": "narrator"
+        },
+        {
+          "speaker": "Brahma",
+          "text": "हे महादेव! इस महाविष से संपूर्ण ब्रह्मांड जल रहा है... कृपया सृष्टि की रक्षा कीजिए!",
+          "text_hinglish": "He Mahadev! Is mahavish se sampurna brahmand jal raha hai... kripya srishti ki raksha kijiye!",
+          "emotion": "emotional",
+          "voice_role": "elder_male"
+        }
+      ],
+      "key_label": "संकट",
+      "emotion": "suspense",
+      "sfx_cue": "shankh",
       "motion": "pan_up",
       "style": "divine_radiance"
     },
     {
-      "image": "custom_reel/scene_3.jpg",
-      "narration": "ये थे मधु और कैटभ! जन्म लेते ही दोनों ने ब्रह्मा जी के चारों वेद चुरा लिए... और उन्हें पाताल के अथाह सागर में छिपा दिया। ब्रह्मा जी ने काँपते स्वर में विष्णु को पुकारा।",
-      "caption_hinglish": "Yeh the Madhu aur Kaitabh! Dono ne Brahma ji ke chaaron Ved chura liye... aur paatal saagar mein chhipa diye.",
-      "key_label": "मधु-कैटभ",
-      "emotion": "suspense",
+      "image": "custom_reel/neelkanth/scene_3.jpg",
+      "narration": "भगवान शिव ने आँखें खोलीं और शांत स्वर में कहा— जब पूरा संसार संकट में हो... तो विष का पान स्वयं शिव करेगा!",
+      "caption_hinglish": "Bhagwan Shiv ne aankhein kholin aur shant swar mein kaha— Jab poora sansar sankat mein ho... to vish ka paan swayam Shiv karega!",
+      "dialogue_segments": [
+        {
+          "speaker": "narrator",
+          "text": "भगवान शिव ने आँखें खोलीं और शांत स्वर में कहा...",
+          "text_hinglish": "Bhagwan Shiv ne aankhein kholin aur shant swar mein kaha...",
+          "emotion": "calm",
+          "voice_role": "narrator"
+        },
+        {
+          "speaker": "Shiva",
+          "text": "जब पूरा संसार संकट में हो... तो विष का पान स्वयं शिव करेगा!",
+          "text_hinglish": "Jab poora sansar sankat mein ho... to vish ka paan swayam Shiv karega!",
+          "emotion": "dramatic",
+          "voice_role": "divine_male"
+        }
+      ],
+      "key_label": "त्याग",
+      "emotion": "dramatic",
+      "sfx_cue": "riser",
+      "motion": "zoom_in",
+      "style": "divine_radiance"
+    },
+    {
+      "image": "custom_reel/neelkanth/scene_4.jpg",
+      "narration": "माता पार्वती ने चिंतित होकर पूछा— प्रभु, क्या आप इस महाविष को सह पाएंगे? शिव मुस्कुराए— देवी, जहाँ करुणा हो, वहाँ विष भी हार जाता है!",
+      "caption_hinglish": "Mata Parvati ne chintit hokar pucha— Prabhu, kya aap is mahavish ko sah paayenge? Shiv muskuraaye— Devi, jahan karuna ho, wahan vish bhi haar jaata hai!",
+      "dialogue_segments": [
+        {
+          "speaker": "Parvati",
+          "text": "प्रभु! क्या आप इस महाविष को सह पाएंगे?",
+          "text_hinglish": "Prabhu! Kya aap is mahavish ko sah paayenge?",
+          "emotion": "emotional",
+          "voice_role": "divine_female"
+        },
+        {
+          "speaker": "Shiva",
+          "text": "देवी! जहाँ सच्ची करुणा हो... वहाँ विष भी हार जाता है!",
+          "text_hinglish": "Devi! Jahan sacchi karuna ho... wahan vish bhi haar jaata hai!",
+          "emotion": "calm",
+          "voice_role": "divine_male"
+        }
+      ],
+      "key_label": "चिंता",
+      "emotion": "emotional",
+      "sfx_cue": "bell",
+      "motion": "zoom_out",
+      "style": "divine_radiance"
+    },
+    {
+      "image": "custom_reel/neelkanth/scene_5.jpg",
+      "narration": "अगले ही क्षण महादेव ने अपनी हथेली पर दहकता हुआ हलाहल उठाया... और बिना एक पल सोचे उसे अपने कंठ में उतार लिया!",
+      "caption_hinglish": "Agle hi kshan Mahadev ne apni hatheli par dahakta hua Halahal uthaya... aur bina soche use apne kanth mein utaar liya!",
+      "key_label": "हलाहल",
+      "emotion": "intense",
       "sfx_cue": "thunder",
       "motion": "zoom_in",
-      "style": "mystic_horror"
-    },
-    {
-      "image": "custom_reel/scene_4.jpg",
-      "narration": "भगवान विष्णु जागे... और प्रलय के सागर पर पाँच हज़ार साल तक भयंकर युद्ध चला! पर असुरों की शक्ति नहीं थकी—और उनका घमंड आसमान छूने लगा।",
-      "caption_hinglish": "Vishnu jaage... aur 5000 saal tak bhayankar yuddh chala! Asur nahi thake—unka ghamand aasmaan chhoone laga.",
-      "key_label": "घमंड",
-      "emotion": "intense",
-      "sfx_cue": "heartbeat",
-      "motion": "zoom_in",
-      "style": "sacred_fire"
-    },
-    {
-      "image": "custom_reel/scene_5.jpg",
-      "narration": "तब नारायण ने एक अद्भुत चाल चली—उन्हें वरदान माँगने को कहा! घमंड में चूर असुर चारों ओर पानी देख कर बोले—हमें वहीं मारो जहाँ एक बूँद पानी न हो!",
-      "caption_hinglish": "Narayan ne unhe vardaan maangne ko kaha! Ghamand mein asur bole—humein wahin maaro jahan paani na ho!",
-      "key_label": "वरदान",
-      "emotion": "dramatic",
-      "sfx_cue": "shankh",
-      "motion": "zoom_out",
       "style": "cosmic_nebula"
     },
     {
-      "image": "custom_reel/scene_6.jpg",
-      "narration": "विष्णु मुस्कुराए... उन्होंने अपनी विशाल जंघाओं पर दोनों का वध किया—जहाँ पानी नहीं था—और चारों वेद ब्रह्मा जी को लौटा दिए! क्या आपको यह कथा पहले से पता थी? कमेंट में जय श्री हरि लिखें और दोस्तों संग शेयर करें!",
-      "caption_hinglish": "Vishnu muskuraaye... apni janghaon par unka vadh kar Ved lauta diye! Comment: Jai Shri Hari — aur share karein!",
-      "key_label": "विजय",
-      "emotion": "calm",
-      "sfx_cue": "bell",
+      "image": "custom_reel/neelkanth/scene_6.jpg",
+      "narration": "पर माता पार्वती ने विष को वहीं कंठ में रोक लिया... जिससे महादेव का गला नीला चमक उठा, और वे नीलकंठ कहलाए! यही था समुद्र मंथन का सबसे बड़ा त्याग— कमेंट में हर हर महादेव लिखें और शेयर करें!",
+      "caption_hinglish": "Mata Parvati ne vish ko kanth mein rok liya... Shiv ka gala neela chamak utha, aur ve Neelkanth kehlaaye! Comment: Har Har Mahadev — aur share karein!",
+      "key_label": "नीलकंठ",
+      "emotion": "awe",
+      "sfx_cue": "sparkle",
       "motion": "zoom_out",
       "style": "divine_radiance"
     }
