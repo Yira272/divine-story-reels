@@ -221,8 +221,10 @@ def _validate_devanagari_script(data: dict, used_topics: list[str] | None = None
         if kl and _ARABIC_URDU_RE.search(kl):
             return f"scene {idx + 1} key_label contains forbidden Urdu/Arabic script: {kl!r}"
         total_words += len(narr.split())
-    if used_topics is not None and total_words < 195:
-        return f"story too short ({total_words} Hindi words; need >= 195 for 60-90s complete Reel)"
+    if used_topics is not None and total_words < 155:
+        return f"story too short ({total_words} Hindi words; need 155-210 for 60-90s Reel)"
+    if used_topics is not None and total_words > 215:
+        return f"story too long ({total_words} Hindi words; keep 155-210 so Reel stays <= 90s)"
     return None
 
 
@@ -310,21 +312,20 @@ STRICT CHARACTER MATCH & SCENE-ACCURACY RULE:
 - Yamaraj, Yamdoot, Shani, Mahadev aur sabhi Hindu deities/beings ko HAMESHA authentic regal ancient Indian look do (golden mukut, silk dhoti, tilak, gada/pasha/trishul, calm commanding expression). KABHI bhi Western devil armor mat describe karo!
 - "image_prompt" MUST visually mirror that scene's exact "narration" verb & key object — specify: (1) camera shot angle (wide establishing / medium hero / low-angle confrontation / emotional close-up — vary across scenes!), (2) exact pose & facial expression, (3) exact story prop/event mentioned in narration (e.g. "four glowing ancient palm-leaf Vedas manuscripts", "mighty golden bow drawn with divine fire arrow", "hand raised in blessing mudra"), (4) sky lighting matching the scene's mood (twilight indigo / warm magenta-peach sunrise / storm crimson / divine golden dawn), and (5) position characters in the lower-middle 60% of the vertical 9:16 frame with generous clean uncluttered sky headroom in the top 30% so crowns NEVER touch the top banner title or gold keyword plaque!
 
-MANDATORY 60-90 SECOND COMPLETE VIRAL STORY FORMULA (EXACTLY 9 TO 10 SCENES, 240-310 HINDI WORDS TOTAL — KAHANI PURI HONI CHAHIYE, ADHURI BILKUL NAHI!):
-1. Scene 1 (emotion: "hook"): FIRST 6-7 WORDS = INSTANT CURIOSITY PUNCH + gripping tease! (18-24 Hindi words)
-2. Scene 2 (emotion: "awe" or "calm"): Serene cosmic setting & main deity/character introduction (clear visual anchor!). (26-34 words)
-3. Scene 3 (emotion: "suspense"): How the situation begins — who, where, why it mattered. (26-34 words)
-4. Scene 4 (emotion: "suspense"): Conflict / threat / striking scale or mystery deepens. (26-34 words)
-5. Scene 5 (emotion: "intense"): The fateful vow, pride, boon, or dangerous mistake (`घमंड` / `वरदान` / `छल`). (26-34 words)
-6. Scene 6 (emotion: "emotional"): Emotional stakes — helpless gods/people/devotee facing the crisis. (26-34 words)
-7. Scene 7 (emotion: "dramatic"): The goosebump clever twist / turning point! (26-34 words)
-8. Scene 8 (emotion: "intense" or "awe"): Epic climax / divine leela / victory revealed in full detail! (26-34 words)
-9. Scene 9 (emotion: "calm" or "awe"): COMPLETE resolution, deeper moral meaning ("ise humein yeh seekh milti hai..."). (26-34 words)
-10. Scene 10 (emotion: "calm"): Subtle loop-back line echoing Scene 1 + comment question ('Kya aapko ye katha pehle se pata thi?' / 'Har Har Mahadev') + DM share trigger! (20-26 words)
+MANDATORY 60-90 SECOND COMPLETE VIRAL STORY FORMULA (EXACTLY 8 TO 9 SCENES, 165-205 HINDI WORDS TOTAL — KAHANI PURI HONI CHAHIYE, 90s SE ZYADA LAMBI NAHI!):
+1. Scene 1 (emotion: "hook"): FIRST 6-7 WORDS = INSTANT CURIOSITY PUNCH + gripping tease! (15-20 Hindi words)
+2. Scene 2 (emotion: "awe" or "calm"): Serene cosmic setting & main deity/character introduction (clear visual anchor!). (19-24 words)
+3. Scene 3 (emotion: "suspense"): How the situation begins — who, where, why it mattered. (19-24 words)
+4. Scene 4 (emotion: "suspense"): Conflict / threat / striking scale or mystery deepens. (19-24 words)
+5. Scene 5 (emotion: "intense"): The fateful vow, pride, boon, or dangerous mistake (`घमंड` / `वरदान` / `छल`). (19-24 words)
+6. Scene 6 (emotion: "emotional"): Emotional stakes — helpless gods/people/devotee facing the crisis. (19-24 words)
+7. Scene 7 (emotion: "dramatic"): The goosebump clever twist / climax turning point! (20-25 words)
+8. Scene 8 (emotion: "calm" or "awe"): COMPLETE resolution, deeper moral meaning ("ise humein yeh seekh milti hai..."). (19-24 words)
+9. Scene 9 (optional, emotion: "calm"): Subtle loop-back line echoing Scene 1 + comment question ('Kya aapko ye katha pehle se pata thi?' / 'Har Har Mahadev') + DM share trigger! (16-20 words)
 
 HUMAN VOICEOVER, HINGLISH CAPTIONS & GOLD KEYWORD PLAQUE RULE:
 - "narration": Natural, measured, evocative Devanagari Hindi (देवनागरी हिंदी) — clear explanatory storytelling with dramatic pauses (`...`, `—`), questions (`?`), and emphasis (`!`).
-- MINIMUM TOTAL: 230+ Devanagari Hindi words across 9-10 scenes (so video reliably runs **65 to 88 seconds**!).
+- TOTAL TARGET: strictly **165 to 205 Devanagari Hindi words** across 8-9 scenes (so video reliably runs **65 to 86 seconds**!).
 - DO NOT write [brackets] or <tags> inside "narration"; put the feeling ONLY in the "emotion" field!
 - "caption_hinglish": Exact natural Roman-Hindi (Hinglish) transliteration of "narration" with `...` pauses preserved, NO Devanagari, NO emojis!
 - "key_label": 1-2 short Devanagari Hindi memory-anchor words shown inside a glowing gold-bordered plum plaque above the character (e.g. "योग निद्रा", "मधु", "कैटभ", "घमंड", "वरदान", "छल", "संकट", "अंत"). Leave "" only if unnecessary!
@@ -883,7 +884,8 @@ def render_reel(category: str, script: dict) -> None:
             else scene_prompt
         )
 
-        # Build up to 2 reference anchors (per-character anchor first, plus Scene 1 style anchor)
+        # STRICT per-character anchor locking: ONLY pass reference image(s) for characters that
+        # already appeared — prevents one deity's face/beard from bleeding onto another (e.g. Kumbhkaran -> Brahma)!
         ref_paths: list[Path] = []
         for name in char_names:
             anchor = char_anchors.get(name)
@@ -891,8 +893,6 @@ def render_reel(category: str, script: dict) -> None:
                 ref_paths.append(anchor)
             if len(ref_paths) >= 2:
                 break
-        if len(ref_paths) < 2 and style_anchor_path is not None and style_anchor_path not in ref_paths:
-            ref_paths.append(style_anchor_path)
 
         got_ai = generate_ai_image(
             final_prompt,
@@ -907,8 +907,9 @@ def render_reel(category: str, script: dict) -> None:
             is_procedural_flags.append(False)
             if style_anchor_path is None:
                 style_anchor_path = img_p
-            for name in char_names:
-                char_anchors.setdefault(name, img_p)
+            # Cache anchor ONLY when a scene clearly centers on 1 character (prevents multi-char mix-ups!)
+            if len(char_names) == 1:
+                char_anchors.setdefault(char_names[0], img_p)
         else:
             print(f"[scene {i + 1}/{len(scenes)}] Using live cosmic 2.5D VFX backdrop.")
             image_paths.append(None)

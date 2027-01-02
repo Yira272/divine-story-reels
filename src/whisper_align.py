@@ -115,6 +115,21 @@ def _align_hinglish_to_whisper(
     return out
 
 
+def _decode_audio_16k_mono(audio_path: Path):
+    """Decode any MP3/WAV to a 16kHz mono float32 numpy array via FFmpeg (bypasses PyAV bugs)."""
+    import subprocess
+    import numpy as np
+
+    cmd = [
+        "ffmpeg", "-v", "error", "-nostdin",
+        "-i", str(audio_path),
+        "-f", "s16le", "-ac", "1", "-ar", "16000",
+        "-",
+    ]
+    pcm = subprocess.check_output(cmd)
+    return np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+
+
 def align_scene_captions_whisper(
     audio_path: Path,
     hinglish_text: str,
@@ -129,8 +144,9 @@ def align_scene_captions_whisper(
         return None
 
     try:
+        audio_np = _decode_audio_16k_mono(audio_path)
         segments, _info = model.transcribe(
-            str(audio_path),
+            audio_np,
             language="hi",
             word_timestamps=True,
             vad_filter=False,
