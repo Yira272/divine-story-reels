@@ -16,5 +16,14 @@
     "sound_mood": "epic_war",
     "opening_hook": "Pran bachane ki aas chhodi... jab aasman mein gunji cheekh!",
     "next_improvement": "Include a sharp heartbeat audio cue just before the heroic impact to maximize tension."
+  },
+  {
+    "topic": "The Three Infallible Arrows of Barbareek",
+    "category": "mahabharat",
+    "hook_style": "shock_number",
+    "story_archetype": "hidden_battle",
+    "sound_mood": "epic_war",
+    "opening_hook": "Teen teer aur poori sena saaf — kaise sambhav tha?",
+    "next_improvement": "Add sharper suspenseful sound cues during Yamdoot entrance to boost viewer retention."
   }
 ]
