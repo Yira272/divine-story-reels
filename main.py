@@ -264,12 +264,12 @@ ANTI-REPEAT & AUTHENTICITY RULE:
 - Koi bilkul NAYA, authentic Puranic/Vedic/Ramayan/Mahabharat/Garud Puran story chuno (NEVER invent fake myths!) jo is list me na ho: {used[-30:]}.
 - Baar-baar "Curse of..." wali kahani mat chuno — aaj strictly **{category.upper()}** focus pe banao!
 {memory_block}{insights_block}
-STRICT CHARACTER MATCH RULE:
-- EVERY SINGLE SCENE (all 8-10 scenes!) MUST show expressive visible mythological characters acting out the story (even in cosmic/time-dilation scenes — show Brahma, Vishnu, Shiva, Narad, or the king/sage observing or interacting with the cosmos, never an abstract empty mandala or blank sky!).
-- Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF usi character ka exact naam likho (jaise ["Vishnu"] ya ["Brahma"] ya ["Hanuman"]).
-- "characters" object me har character ka exact accurate traditional Indian mythological look likho (age, skin tone, hair/beard, tilak, attire color, golden mukut/crown, weapon).
+STRICT CHARACTER MATCH & SCENE-ACCURACY RULE:
+- EVERY SINGLE SCENE (all 8-10 scenes!) MUST show expressive visible mythological characters acting out the EXACT action in that scene's "narration" (even in cosmic/time-dilation scenes — show Brahma, Vishnu, Shiva, Narad, or the king/sage observing or interacting with the cosmos, never an abstract empty mandala or blank sky!).
+- Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF un characters ka exact naam likho jo us frame me clearly dikh rahe hain (max 2 main characters per scene, e.g. ["Vishnu"] ya ["Brahma", "Madhu"]).
+- "characters" object me har character ka exact accurate traditional Indian mythological look likho (exact number of arms/heads if divine e.g. four-armed Vishnu or four-headed Brahma, skin tone, hair/beard, tilak, attire/dhoti color, golden mukut/crown with red jewel, signature weapon/prop).
 - Yamaraj, Yamdoot, Shani, Mahadev aur sabhi Hindu deities/beings ko HAMESHA authentic regal ancient Indian look do (golden mukut, silk dhoti, tilak, gada/pasha/trishul, calm commanding expression). KABHI bhi Western devil armor mat describe karo!
-- "image_prompt" me clean, uncluttered composition describe karo with open sky/ocean breathing room above the character so the gold keyword plaque sits cleanly!
+- "image_prompt" MUST visually mirror that scene's exact "narration" verb & key object — specify: (1) camera shot angle (wide establishing / medium hero / low-angle confrontation / emotional close-up — vary across scenes!), (2) exact pose & facial expression, (3) exact story prop/event mentioned in narration (e.g. "four glowing ancient palm-leaf Vedas manuscripts", "mighty golden bow drawn with divine fire arrow", "hand raised in blessing mudra"), (4) sky lighting matching the scene's mood (twilight indigo / warm magenta-peach sunrise / storm crimson / divine golden dawn), and (5) clean uncluttered upper 25% sky space for the gold keyword plaque!
 
 VIRAL 720K-LIKE EXPLAINER STORY FORMULA (8 to 10 scenes, ~50-70 seconds — Conflict -> Pride/Trap -> Clever Twist -> Resolution!):
 1. Scene 1 (emotion: "hook"): FIRST 6-7 WORDS = INSTANT CURIOSITY PUNCH (zero slow intro!). Example: "Vishnu yoga-nidra mein... aur Ved gayab?", "5000 saal yuddh... fir ek chalaaki!", "20 minute = 11 crore saal?".
@@ -308,7 +308,7 @@ Return STRICT JSON only (no markdown fences):
   "sound_mood": "One of: cosmic_synth, epic_war, dark_mystery, divine_devotional",
   "art_style": "Clean 2D flat-shaded digital vector cartoon explainer illustration of Hindu mythology, uniform crisp dark ink outlines, iconic serene stylized silhouettes, deep cosmic twilight purple-indigo or warm magenta-peach sunrise sky gradient, calm horizontal ocean ripples, soft radial sunbeams and subtle glowing floating orbs, ample clean negative sky space above the character, vibrant jewel-toned outfits and ornate gold crown with red jewel, vertical 9:16 composition",
   "characters": {{
-    "CharacterName": "exact accurate clean 2D flat vector character description (same face, skin tone, crown, attire across ALL scenes)"
+    "CharacterName": "exact accurate clean 2D flat vector character description (same face, skin tone, exact number of arms/heads, crown, attire, signature weapon across ALL scenes)"
   }},
   "caption": "Hindi/Hinglish question hook + 2-line epic tease + comment question + DM share line + ONLY 4-5 targeted hashtags",
   "scenes": [
@@ -319,7 +319,7 @@ Return STRICT JSON only (no markdown fences):
       "emotion": "dramatic",
       "sfx_cue": "shankh",
       "characters_in_scene": ["CharacterName"],
-      "image_prompt": "Clean uncluttered scene action, pose, facial expression, lotus/ocean/cosmic sky framing, soft radial sunbeams and generous upper sky space",
+      "image_prompt": "Exact camera framing (wide/medium/close-up/low-angle), literal narrated action & pose, facial expression, exact story props/weapons/iconography, mood-matched sky gradient, and clean uncluttered upper 25% sky space",
       "motion": "zoom_in"
     }}
   ]
@@ -349,8 +349,60 @@ Valid `motion` values: zoom_in, zoom_out, pan_up, pan_down.
 
 
 _CF_QUOTA_EXHAUSTED = False
+_CF_KLEIN9B_EXHAUSTED = False
 _HF_ZEROGPU_EXHAUSTED = False
 _HF_IMAGE_CLIENTS: dict[str, object] = {}
+
+
+def _prepare_cf_ref_jpeg(path: Path, max_w: int = 448, max_h: int = 784) -> bytes | None:
+    """Compress a reference frame to a crisp lightweight JPEG (~0.35 MP) for FLUX.2 multi-ref locking."""
+    import io
+    from PIL import Image
+
+    try:
+        if not path.exists() or path.stat().st_size < 5_000:
+            return None
+        with Image.open(path) as img:
+            rgb = img.convert("RGB")
+            rgb.thumbnail((max_w, max_h), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            rgb.save(buf, format="JPEG", quality=86, optimize=True)
+            return buf.getvalue()
+    except Exception as exc:
+        print(f"[visuals] Could not encode reference image {path.name}: {exc}")
+        return None
+
+
+def _call_cf_flux2(
+    model_id: str,
+    prompt: str,
+    out_path: Path,
+    *,
+    seed: int = 42,
+    width: int = 768,
+    height: int = 1344,
+    ref_images: list[bytes] | None = None,
+) -> tuple[bool, str]:
+    """Call Cloudflare Workers AI FLUX.2 [klein] using required multipart/form-data."""
+    url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/{model_id}"
+    headers = {"Authorization": f"Bearer {CF_API_TOKEN}"}
+    files: list[tuple[str, tuple]] = [
+        ("prompt", (None, prompt)),
+        ("width", (None, str(width))),
+        ("height", (None, str(height))),
+        ("seed", (None, str(seed))),
+    ]
+    for idx, ref_bytes in enumerate((ref_images or [])[:4]):
+        files.append((f"input_image_{idx}", (f"ref_{idx}.jpg", ref_bytes, "image/jpeg")))
+
+    r = requests.post(url, headers=headers, files=files, timeout=120)
+    if r.status_code == 200:
+        b64_img = r.json().get("result", {}).get("image")
+        if b64_img:
+            out_path.write_bytes(base64.b64decode(b64_img))
+            return True, "ok"
+        return False, "empty image field"
+    return False, f"HTTP {r.status_code}: {r.text[:200]}"
 
 
 def _extract_gradio_image_path(result: object) -> str | None:
@@ -453,42 +505,110 @@ def _generate_hf_space_image(full_prompt: str, out_path: Path, seed: int = 42) -
     return None
 
 
-def generate_ai_image(prompt: str, art_style: str, out_path: Path, seed: int = 42) -> bool:
-    """Generate real 9:16 2D character art via Cloudflare FLUX, falling back to FREE HF ZeroGPU Spaces."""
-    global _CF_QUOTA_EXHAUSTED
+def generate_ai_image(
+    prompt: str,
+    art_style: str,
+    out_path: Path,
+    seed: int = 42,
+    ref_paths: list[Path] | None = None,
+    prefer_quality: bool = False,
+) -> bool:
+    """Generate crisp 9:16 2D character-locked art via Cloudflare FLUX.2 [klein], with automatic fallbacks."""
+    global _CF_QUOTA_EXHAUSTED, _CF_KLEIN9B_EXHAUSTED
 
-    full_prompt = (
-        f"{prompt}, {art_style}, clean flat-shaded 2D vector Hindu mythology explainer illustration, "
-        "uniform crisp dark ink outlines, serene iconic silhouettes, deep cosmic purple-indigo or warm magenta-peach sunrise sky gradient, "
-        "soft radial sunbeams, gentle horizontal water ripples, floating glowing orbs, generous clean upper sky space, "
-        "vertical 9:16 composition, no 3D render, no photorealism, no cluttered textures, no deformed hands, no text, no watermark"
+    ref_bytes_list: list[bytes] = []
+    for rp in (ref_paths or [])[:2]:
+        data = _prepare_cf_ref_jpeg(rp)
+        if data:
+            ref_bytes_list.append(data)
+
+    ref_prefix = (
+        "Using the provided reference image(s) strictly for consistent 2D flat-vector art style, "
+        "uniform crisp dark ink line weight, color harmony, and matching character face/crown/skin tone/attire — "
+        "draw a brand-new dynamic scene, pose, and camera angle accurately depicting this moment: "
+        if ref_bytes_list
+        else ""
     )
 
-    # 1. Primary: Cloudflare Workers AI FLUX.1-schnell (skipped immediately if daily quota hit)
+    base_prompt = (
+        f"{prompt}, {art_style}, "
+        "clean flat-shaded 2D vector Hindu mythology explainer illustration, "
+        "uniform crisp dark ink outlines, serene iconic stylized silhouettes, "
+        "deep cosmic purple-indigo or warm magenta-peach sunrise sky gradient, "
+        "soft radial sunbeams, gentle horizontal water ripples, floating glowing orbs, "
+        "generous clean upper sky space for caption plaque, vertical 9:16 portrait composition, "
+        "no 3D render, no photorealism, no cluttered textures, no deformed hands, no text, no watermark"
+    )
+    ref_prompt = f"{ref_prefix}{base_prompt}" if ref_bytes_list else base_prompt
+
+    # 1. Primary (FREE): Cloudflare Workers AI FLUX.2 [klein] (9B hero anchor -> 4B character-locked scenes!)
     if CF_ACCOUNT_ID and CF_API_TOKEN and not _CF_QUOTA_EXHAUSTED:
-        url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell"
-        headers = {"Authorization": f"Bearer {CF_API_TOKEN}", "Content-Type": "application/json"}
-        payload = {"prompt": full_prompt, "steps": 4}
+        cf_models: list[tuple[str, list[bytes]]] = []
+        if prefer_quality and not _CF_KLEIN9B_EXHAUSTED and not ref_bytes_list:
+            cf_models.append(("@cf/black-forest-labs/flux-2-klein-9b", []))
+        if ref_bytes_list:
+            cf_models.append(("@cf/black-forest-labs/flux-2-klein-4b", ref_bytes_list))
+        cf_models.append(("@cf/black-forest-labs/flux-2-klein-4b", []))
 
-        for attempt in range(3):
-            try:
-                r = requests.post(url, headers=headers, json=payload, timeout=120)
-                if r.status_code == 200:
-                    b64_img = r.json().get("result", {}).get("image")
-                    if b64_img:
-                        out_path.write_bytes(base64.b64decode(b64_img))
+        for model_id, refs in cf_models:
+            tag = f"{model_id}{f' (refs={len(refs)})' if refs else ''}"
+            call_prompt = ref_prompt if refs else base_prompt
+            for attempt in range(2):
+                try:
+                    ok, msg = _call_cf_flux2(
+                        model_id,
+                        call_prompt,
+                        out_path,
+                        seed=seed,
+                        width=768,
+                        height=1344,
+                        ref_images=refs,
+                    )
+                    if ok:
+                        print(f"[visuals] SUCCESS from CF {tag} ({out_path.stat().st_size // 1024} KB)")
                         return True
-                print(f"[visuals] CF FLUX attempt {attempt + 1}/3 returned {r.status_code}: {r.text[:160]}")
-                if r.status_code == 429 and "daily free allocation" in r.text.lower():
-                    _CF_QUOTA_EXHAUSTED = True
-                    print("[visuals] CF daily neuron quota hit — switching remaining scenes to FREE HF ZeroGPU Spaces!")
-                    break
-            except Exception as exc:
-                print(f"[visuals] CF FLUX attempt {attempt + 1}/3 error: {exc}")
-            time.sleep(3)
+                    print(f"[visuals] CF {tag} attempt {attempt + 1}/2 failed: {msg}")
+                    low = msg.lower()
+                    if "429" in msg and "daily free allocation" in low:
+                        _CF_QUOTA_EXHAUSTED = True
+                        print("[visuals] CF daily neuron quota hit — switching remaining scenes to FREE HF ZeroGPU Spaces!")
+                        break
+                    if "flux-2-klein-9b" in model_id and any(k in low for k in ("403", "404", "not found", "unauthorized", "billing")):
+                        _CF_KLEIN9B_EXHAUSTED = True
+                        break
+                    if refs and "400" in msg:
+                        # Retry immediately without reference images on next entry
+                        break
+                except Exception as exc:
+                    print(f"[visuals] CF {tag} attempt {attempt + 1}/2 error: {exc}")
+                time.sleep(2)
+            if _CF_QUOTA_EXHAUSTED:
+                break
 
-    # 2. FREE Backup: Hugging Face ZeroGPU FLUX.1-schnell / FLUX.1-merged / SDXL-Lightning
-    if _generate_hf_space_image(full_prompt, out_path, seed=seed):
+        # 2. Legacy CF Backup: FLUX.1-schnell (JSON endpoint) if FLUX.2 failed for non-quota reasons
+        if not _CF_QUOTA_EXHAUSTED:
+            url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell"
+            headers = {"Authorization": f"Bearer {CF_API_TOKEN}", "Content-Type": "application/json"}
+            payload = {"prompt": base_prompt, "steps": 4}
+            for attempt in range(2):
+                try:
+                    r = requests.post(url, headers=headers, json=payload, timeout=120)
+                    if r.status_code == 200:
+                        b64_img = r.json().get("result", {}).get("image")
+                        if b64_img:
+                            out_path.write_bytes(base64.b64decode(b64_img))
+                            print(f"[visuals] SUCCESS from CF flux-1-schnell fallback ({out_path.stat().st_size // 1024} KB)")
+                            return True
+                    print(f"[visuals] CF FLUX.1 fallback attempt {attempt + 1}/2 returned {r.status_code}: {r.text[:160]}")
+                    if r.status_code == 429 and "daily free allocation" in r.text.lower():
+                        _CF_QUOTA_EXHAUSTED = True
+                        break
+                except Exception as exc:
+                    print(f"[visuals] CF FLUX.1 fallback attempt {attempt + 1}/2 error: {exc}")
+                time.sleep(2)
+
+    # 3. FREE Backup: Hugging Face ZeroGPU FLUX.1-schnell / FLUX.1-merged / SDXL-Lightning
+    if _generate_hf_space_image(base_prompt, out_path, seed=seed):
         return True
 
     return False
@@ -611,6 +731,8 @@ def render_reel(category: str, script: dict) -> None:
     mixed_audio_paths: list[Path] = []
     image_paths: list[Path | None] = []
     is_procedural_flags: list[bool] = []
+    style_anchor_path: Path | None = None
+    char_anchors: dict[str, Path] = {}
     valid_motions = ("zoom_in", "zoom_out", "pan_up", "pan_down")
 
     for i, (sc, voice_p) in enumerate(zip(scenes, voice_paths)):
@@ -636,7 +758,7 @@ def render_reel(category: str, script: dict) -> None:
         )
         mixed_audio_paths.append(mixed_p)
 
-        char_names = sc.get("characters_in_scene", [])
+        char_names = [str(n).strip() for n in (sc.get("characters_in_scene") or []) if str(n).strip()]
         char_details = "; ".join(f"{name}: {characters[name]}" for name in char_names if name in characters)
         scene_prompt = str(
             sc.get("image_prompt")
@@ -645,14 +767,37 @@ def render_reel(category: str, script: dict) -> None:
             or "Epic Indian Hindu mythology storytelling scene with radiant divine characters"
         ).strip()
         final_prompt = (
-            f"Focus strictly on {char_details}. Scene action: {scene_prompt}"
+            f"Characters strictly present: {char_details}. Exact scene action: {scene_prompt}"
             if char_details
             else scene_prompt
         )
-        got_ai = generate_ai_image(final_prompt, art_style, img_p, seed=1000 + i * 73)
+
+        # Build up to 2 reference anchors (per-character anchor first, plus Scene 1 style anchor)
+        ref_paths: list[Path] = []
+        for name in char_names:
+            anchor = char_anchors.get(name)
+            if anchor is not None and anchor not in ref_paths:
+                ref_paths.append(anchor)
+            if len(ref_paths) >= 2:
+                break
+        if len(ref_paths) < 2 and style_anchor_path is not None and style_anchor_path not in ref_paths:
+            ref_paths.append(style_anchor_path)
+
+        got_ai = generate_ai_image(
+            final_prompt,
+            art_style,
+            img_p,
+            seed=1000 + i * 73,
+            ref_paths=ref_paths,
+            prefer_quality=(i == 0),
+        )
         if got_ai:
             image_paths.append(img_p)
             is_procedural_flags.append(False)
+            if style_anchor_path is None:
+                style_anchor_path = img_p
+            for name in char_names:
+                char_anchors.setdefault(name, img_p)
         else:
             print(f"[scene {i + 1}/{len(scenes)}] Using live cosmic 2.5D VFX backdrop.")
             image_paths.append(None)
