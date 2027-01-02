@@ -43,5 +43,14 @@
     "sound_mood": "dark_mystery",
     "opening_hook": "Saanse rukte hi yamdoot aa jaate hain samne... kya aapne kabhi socha hai us bhayanak pal m",
     "next_improvement": "Enhance emotional gravity by detailing the exact physical sensation of soul departure."
+  },
+  {
+    "topic": "Samudra Manthan Halahal Poison and Lord Shiva Neelkanth",
+    "category": "gods",
+    "hook_style": "paradox_question",
+    "story_archetype": "sacrifice_twist",
+    "sound_mood": "divine_devotional",
+    "opening_hook": "Jab amrit ke liye Samudra Manthan hua... to pehle amrit nahi, srishti jalane wala Halahal ",
+    "next_improvement": "Maintain authentic Puranic iconography, multi-voice dialogues, and smooth xfade transitions."
   }
 ]
