@@ -88,6 +88,7 @@ class SceneAudio:
     duration: float
     text: str
     caption_text: str = ""
+    key_label: str = ""
 
 
 def get_used_topics() -> list[str]:
@@ -180,6 +181,9 @@ def _validate_devanagari_script(data: dict) -> str | None:
             return f"scene {idx + 1} contains forbidden Urdu/Arabic script: {narr[:60]!r}"
         if not _DEVANAGARI_RE.search(narr):
             return f"scene {idx + 1} missing Devanagari Hindi script: {narr[:60]!r}"
+        kl = str(sc.get("key_label", "")).strip()
+        if kl and _ARABIC_URDU_RE.search(kl):
+            return f"scene {idx + 1} key_label contains forbidden Urdu/Arabic script: {kl!r}"
     return None
 
 
@@ -256,64 +260,66 @@ STRICT SCRIPT / ALPHABET RULE (ZERO EXCEPTIONS):
 - KABHI BHI Urdu, Arabic, Persian, ya Nastaliq script (ا, ب, ج, ی, گ, و...) ka ek bhi akshar mat likho!
 - Avoid Latin letters inside "narration" (numbers write in Hindi words or Devanagari).
 
-ANTI-REPEAT RULE:
-- Koi bilkul NAYA, goosebumps dene wala topic chuno jo is list me bilkul na ho: {used[-30:]}.
+ANTI-REPEAT & AUTHENTICITY RULE:
+- Koi bilkul NAYA, authentic Puranic/Vedic/Ramayan/Mahabharat/Garud Puran story chuno (NEVER invent fake myths!) jo is list me na ho: {used[-30:]}.
 - Baar-baar "Curse of..." wali kahani mat chuno — aaj strictly **{category.upper()}** focus pe banao!
 {memory_block}{insights_block}
 STRICT CHARACTER MATCH RULE:
 - EVERY SINGLE SCENE (all 8-10 scenes!) MUST show expressive visible mythological characters acting out the story (even in cosmic/time-dilation scenes — show Brahma, Vishnu, Shiva, Narad, or the king/sage observing or interacting with the cosmos, never an abstract empty mandala or blank sky!).
-- Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF usi character ka exact naam likho (jaise ["Hanuman"] ya ["Krishna", "Arjuna"]).
+- Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF usi character ka exact naam likho (jaise ["Vishnu"] ya ["Brahma"] ya ["Hanuman"]).
 - "characters" object me har character ka exact accurate traditional Indian mythological look likho (age, skin tone, hair/beard, tilak, attire color, golden mukut/crown, weapon).
-- Yamaraj, Yamdoot, Shani, Mahadev aur sabhi Hindu deities/beings ko HAMESHA authentic regal ancient Indian look do (golden mukut, silk dhoti, tilak, gada/pasha/trishul, calm commanding expression). KABHI bhi horns, fangs, red demon eyes, ya spiky Western devil armor mat describe karo!
-- "image_prompt" me dramatic scene action likho — koi random monster ya Western fantasy armor mat add karo.
+- Yamaraj, Yamdoot, Shani, Mahadev aur sabhi Hindu deities/beings ko HAMESHA authentic regal ancient Indian look do (golden mukut, silk dhoti, tilak, gada/pasha/trishul, calm commanding expression). KABHI bhi Western devil armor mat describe karo!
+- "image_prompt" me clean, uncluttered composition describe karo with open sky/ocean breathing room above the character so the gold keyword plaque sits cleanly!
 
-VIRAL REACH & COMPLETE STORY FORMULA (8 to 10 scenes, ~55-75 seconds — built for low 3s skip rate, DM shares & replays!):
-1. Scene 1 (emotion: "hook"): FIRST 6-7 WORDS MUST BE AN INSTANT PUNCH (zero fluff, zero slow intro!). Example: "20 minute = 11 crore saal?", "Maut ke 24 ghante... aankhein khuli kyu?", "Ek shabd ki galti... sab khatam!".
-2. Scene 2 (emotion: "awe" or "calm"): Vivid setting, realm/era, and main character introduction.
-3. Scene 3-4 (emotion: "suspense"): Rising mystery, cosmic scale, or fateful request + mini cliffhanger so viewers don't swipe.
-4. Scene 5-6 (emotion: "intense" or "emotional"): Turning point, twist, sacrifice, or clever mistake.
-5. Scene 7-8 (emotion: "dramatic" or "sad"): Goosebump climax and reveal.
-6. Final Scene (emotion: "calm" or "awe"): COMPLETE resolution + subtle loop-back line echoing Scene 1 (boosts replays!) + engaging share/comment trigger ('Apne dost ko bhejo...' / 'Save kar lo' / 'Comment: Har Har Mahadev').
+VIRAL 720K-LIKE EXPLAINER STORY FORMULA (8 to 10 scenes, ~50-70 seconds — Conflict -> Pride/Trap -> Clever Twist -> Resolution!):
+1. Scene 1 (emotion: "hook"): FIRST 6-7 WORDS = INSTANT CURIOSITY PUNCH (zero slow intro!). Example: "Vishnu yoga-nidra mein... aur Ved gayab?", "5000 saal yuddh... fir ek chalaaki!", "20 minute = 11 crore saal?".
+2. Scene 2 (emotion: "awe" or "calm"): Serene cosmic setting & main deity/character introduction (clear visual anchor!).
+3. Scene 3-4 (emotion: "suspense"): Conflict / pride / threat rises (with striking scale or number, e.g., 5000 years, 14 lok).
+4. Scene 5-6 (emotion: "intense" or "emotional"): The fateful boon, ego, or clever trap (`घमंड` / `वरदान` / `छल`).
+5. Scene 7-8 (emotion: "dramatic" or "awe"): Goosebump clever twist / divine avatar reveal & climax!
+6. Final Scene (emotion: "calm" or "awe"): COMPLETE resolution + subtle loop-back line echoing Scene 1 + comment question ('Kya aapko ye katha pehle se pata thi?' / 'Har Har Mahadev') + DM share trigger!
 
-HUMAN VOICEOVER & VIRAL HINGLISH CAPTION RULE:
-- "narration": Write natural, poetic, emotional Devanagari Hindi (देवनागरी हिंदी) like a master Indian storyteller whispering a grand cosmic tale — with dramatic pauses (`...`, `—`), questions (`?`), and emphasis (`!`).
-- Scene 1 narration: ultra-punchy opening sentence (6-8 words) followed by crisp follow-up; other scenes 24 to 34 Hindi words so the whole 8-10 scene reel lands cleanly around 55-75 seconds.
+HUMAN VOICEOVER, HINGLISH CAPTIONS & GOLD KEYWORD PLAQUE RULE:
+- "narration": Natural, measured, evocative Devanagari Hindi (देवनागरी हिंदी) — clear explanatory storytelling with dramatic pauses (`...`, `—`), questions (`?`), and emphasis (`!`).
+- Scene 1: punchy 6-8 word opening hook + crisp follow-up; other scenes 20 to 28 Hindi words (calm, measured 50-70s total!).
 - DO NOT write [brackets] or <tags> inside "narration"; put the feeling ONLY in the "emotion" field!
-- "caption_hinglish": Exact natural Roman-Hindi (Hinglish) transliteration of "narration" with `...` pauses preserved (e.g. "Krishna muskuraaye... aur aasmaan bhar gaya..."), NO Devanagari, NO emojis — this is shown on screen!
-- "title_hinglish": Ultra-short viral 3-4 word Roman-Hindi banner title (e.g. "BRAHMALOK KA SAFAR", "9 AA CHUKE...", "EK SHABD KI GALTI").
-- "location_badge": 1-2 word realm/location pill label (e.g. "BRAHMALOK", "VAIKUNTH", "KAILASH", "LANKA", "KURUKSHETRA").
+- "caption_hinglish": Exact natural Roman-Hindi (Hinglish) transliteration of "narration" with `...` pauses preserved, NO Devanagari, NO emojis!
+- "key_label": 1-2 short Devanagari Hindi memory-anchor words shown inside a glowing gold-bordered plum plaque above the character (e.g. "योग निद्रा", "मधु", "कैटभ", "घमंड", "वरदान", "छल", "संकट", "अंत"). Leave "" only if unnecessary!
+- "title_hinglish": Ultra-short viral 3-4 word Roman-Hindi banner title (e.g. "VED KAISE BACHE?", "5000 SAAL YUDDH", "BRAHMALOK KA SAFAR").
+- "location_badge": 1-2 word realm/location pill label (e.g. "KSHIRSAGAR", "BRAHMALOK", "VAIKUNTH", "KAILASH", "LANKA").
 - Valid "emotion" values: hook, dramatic, suspense, whisper, intense, awe, sad, emotional, calm.
-- Valid "sfx_cue" values (pick the BEST sound for THAT exact scene action!): boom, whoosh, bell, thunder, shankh, heartbeat, riser, sparkle, none.
+- Valid "sfx_cue" values: boom, whoosh, bell, thunder, shankh, heartbeat, riser, sparkle, none.
 - Valid "hook_style" values: shock_number, paradox_question, dialogue_drop, forbidden_secret, warning_omen, ironic_mistake.
 - Valid "story_archetype" values: cosmic_scale, sacrifice_twist, karma_secret, origin_legend, moral_dilemma, hidden_battle.
 
-LOCKED TRENDY VISUAL STYLE (use THIS exact consistent 2D Indian folk-cartoon vector style for EVERY scene — NO 3D render, NO photorealism, NO chibi baby faces!):
-"Stylish 2D modern Indian folk-cartoon vector illustration inspired by Amar Chitra Katha and sleek contemporary flat animation, bold clean dark ink outlines, graceful slender adult mythological proportions, serene oval faces with calm expressive eyes, ornate smooth rounded gold jeweled mukut crown (no curved side horns) and traditional silk attire, subtle warm gradients, glowing golden circular halo and radial sunburst light rays behind deities, rich painted storybook cosmic or palace or forest backdrop with floating sparkles and soft petals, vibrant jewel-toned color palette, vertical 9:16 composition"
+LOCKED VISUAL STYLE (clean cosmic-minimalist 2D flat vector explainer matching @anuragsir__ — NO 3D render, NO cluttered busy textures, NO photorealism!):
+"Clean 2D flat-shaded digital vector cartoon explainer illustration of Hindu mythology, uniform crisp dark ink outlines, iconic serene stylized silhouettes, deep cosmic twilight purple-indigo or warm magenta-peach sunrise sky gradient, calm horizontal ocean ripples, soft radial sunbeams and subtle glowing floating orbs, ample clean negative sky space above the character, vibrant jewel-toned outfits and ornate gold crown with red jewel, vertical 9:16 composition"
 
 Return STRICT JSON only (no markdown fences):
 {{
   "topic": "Short unique English topic name (for used_topics.txt)",
   "title": "छोटा आकर्षक देवनागरी हिंदी शीर्षक",
-  "title_hinglish": "BRAHMALOK KA SAFAR",
-  "location_badge": "BRAHMALOK",
-  "hook_style": "paradox_question",
-  "story_archetype": "cosmic_scale",
+  "title_hinglish": "5000 SAAL YUDDH",
+  "location_badge": "KSHIRSAGAR",
+  "hook_style": "shock_number",
+  "story_archetype": "hidden_battle",
   "next_improvement": "One crisp tip (max 20 words) to make the NEXT reel's storytelling even stronger",
   "animation_style": "One of: cosmic_nebula, sacred_fire, mystic_horror, divine_radiance",
   "sound_mood": "One of: cosmic_synth, epic_war, dark_mystery, divine_devotional",
-  "art_style": "Stylish 2D modern Indian folk-cartoon vector illustration inspired by Amar Chitra Katha and sleek contemporary flat animation, bold clean dark ink outlines, graceful slender adult mythological proportions, serene oval faces with calm expressive eyes, ornate smooth rounded gold jeweled mukut crown (no curved side horns) and traditional silk attire, subtle warm gradients, glowing golden circular halo and radial sunburst light rays behind deities, rich painted storybook cosmic or palace or forest backdrop with floating sparkles and soft petals, vibrant jewel-toned color palette, vertical 9:16 composition",
+  "art_style": "Clean 2D flat-shaded digital vector cartoon explainer illustration of Hindu mythology, uniform crisp dark ink outlines, iconic serene stylized silhouettes, deep cosmic twilight purple-indigo or warm magenta-peach sunrise sky gradient, calm horizontal ocean ripples, soft radial sunbeams and subtle glowing floating orbs, ample clean negative sky space above the character, vibrant jewel-toned outfits and ornate gold crown with red jewel, vertical 9:16 composition",
   "characters": {{
-    "CharacterName": "exact accurate 2D folk-cartoon character description (same age, skin tone, face, crown, attire across ALL scenes)"
+    "CharacterName": "exact accurate clean 2D flat vector character description (same face, skin tone, crown, attire across ALL scenes)"
   }},
-  "caption": "Keyword-rich viral Hinglish caption with DM-share trigger + comment question + ONLY 4-5 targeted niche hashtags",
+  "caption": "Hindi/Hinglish question hook + 2-line epic tease + comment question + DM share line + ONLY 4-5 targeted hashtags",
   "scenes": [
     {{
       "narration": "प्राकृतिक भावनात्मक देवनागरी हिंदी कहानी की पंक्तियाँ ... — ! ?",
       "caption_hinglish": "Natural viral Hinglish line matching narration ... ! ?",
+      "key_label": "वरदान",
       "emotion": "dramatic",
-      "sfx_cue": "thunder",
+      "sfx_cue": "shankh",
       "characters_in_scene": ["CharacterName"],
-      "image_prompt": "Only the scene action, pose, facial expression, camera framing, golden arch/halo/sunburst and vibrant background setting",
+      "image_prompt": "Clean uncluttered scene action, pose, facial expression, lotus/ocean/cosmic sky framing, soft radial sunbeams and generous upper sky space",
       "motion": "zoom_in"
     }}
   ]
@@ -452,11 +458,10 @@ def generate_ai_image(prompt: str, art_style: str, out_path: Path, seed: int = 4
     global _CF_QUOTA_EXHAUSTED
 
     full_prompt = (
-        f"{prompt}, {art_style}, flat 2D vector Indian mythological storybook illustration, "
-        "bold clean dark ink outlines, ornate gold jeweled crowns and traditional silk costumes, "
-        "radiant golden circular halo aura, radial light beams, floating sparkles, jewel-toned vibrant palette, "
-        "vertical 9:16 composition, no 3D render, no photorealism, no horns, no demonized heroes, "
-        "no Western fantasy armor, no deformed hands, no text, no watermark"
+        f"{prompt}, {art_style}, clean flat-shaded 2D vector Hindu mythology explainer illustration, "
+        "uniform crisp dark ink outlines, serene iconic silhouettes, deep cosmic purple-indigo or warm magenta-peach sunrise sky gradient, "
+        "soft radial sunbeams, gentle horizontal water ripples, floating glowing orbs, generous clean upper sky space, "
+        "vertical 9:16 composition, no 3D render, no photorealism, no cluttered textures, no deformed hands, no text, no watermark"
     )
 
     # 1. Primary: Cloudflare Workers AI FLUX.1-schnell (skipped immediately if daily quota hit)
@@ -565,12 +570,12 @@ def _mix_scene_audio(voice_path: Path, out_audio: Path, duration: float, scene_i
 
 
 LOCKED_ART_STYLE = (
-    "Stylish 2D modern Indian folk-cartoon vector illustration inspired by Amar Chitra Katha "
-    "and sleek contemporary flat animation, bold clean dark ink outlines, graceful slender adult mythological proportions, "
-    "serene oval faces with calm expressive eyes, ornate smooth rounded gold jeweled mukut crown (no curved side horns) "
-    "and traditional silk attire, subtle warm gradients, glowing golden circular halo and radial sunburst light rays, "
-    "rich painted storybook backdrop with floating sparkles, vibrant jewel-toned color palette, "
-    "natural adult anatomy, no chibi, no toddler look, no horns, no 3D render, no photorealism, vertical 9:16 composition"
+    "Clean 2D flat-shaded digital vector cartoon explainer illustration of Hindu mythology, "
+    "uniform crisp dark ink outlines, graceful iconic stylized proportions, serene faces, "
+    "deep cosmic twilight purple-indigo or warm magenta-peach sunrise sky gradient, calm horizontal ocean ripples, "
+    "soft radial sunbeams and subtle glowing floating orbs, ample clean negative sky space above the character, "
+    "vibrant jewel-toned outfits and ornate gold crown with red jewel, authentic Indian iconography, "
+    "no 3D render, no photorealism, no cluttered busy background, no chibi toddler look, vertical 9:16 composition"
 )
 
 
@@ -580,7 +585,7 @@ def render_reel(category: str, script: dict) -> None:
     sound_mood = pick_sound_mood(category, script.get("sound_mood", ""))
     print(f"  [style] animation_style={animation_style} | sound_mood={sound_mood} | scenes={len(scenes)}")
 
-    # Lock ONE cohesive trendy 2D folk-cartoon style across all scenes (matches user reference!)
+    # Lock ONE cohesive 2D flat vector explainer style across all scenes (matches @anuragsir__ reference!)
     art_style = LOCKED_ART_STYLE
     characters = script.get("characters", {}) or {}
     title = script.get("title") or script.get("topic") or "Divine Story"
@@ -601,7 +606,7 @@ def render_reel(category: str, script: dict) -> None:
     )
     print(f"  [voice] Engine used: {voice_engine}")
 
-    # 2. Mix SFX & generate cohesive 2D folk-cartoon animated scene visuals
+    # 2. Mix SFX & generate cohesive 2D flat vector explainer visuals
     raw_audios: list[SceneAudio] = []
     mixed_audio_paths: list[Path] = []
     image_paths: list[Path | None] = []
@@ -609,7 +614,7 @@ def render_reel(category: str, script: dict) -> None:
     valid_motions = ("zoom_in", "zoom_out", "pan_up", "pan_down")
 
     for i, (sc, voice_p) in enumerate(zip(scenes, voice_paths)):
-        print(f"[scene {i + 1}/{len(scenes)}] Generating cohesive 2D folk-cartoon art (emotion={sc.get('emotion', 'dramatic')})...")
+        print(f"[scene {i + 1}/{len(scenes)}] Generating clean 2D vector explainer art (emotion={sc.get('emotion', 'dramatic')})...")
         mixed_p = temp_dir / f"audio_{i:02d}.mp3"
         img_p = temp_dir / f"img_{i:02d}.png"
 
@@ -618,8 +623,16 @@ def render_reel(category: str, script: dict) -> None:
 
         clean_text = strip_audio_tags(sc["narration"])
         caption_hinglish = strip_audio_tags(sc.get("caption_hinglish") or "") or clean_text
+        key_label = strip_audio_tags(str(sc.get("key_label") or "")).strip()
         raw_audios.append(
-            SceneAudio(index=i, audio_path=mixed_p, duration=dur, text=clean_text, caption_text=caption_hinglish)
+            SceneAudio(
+                index=i,
+                audio_path=mixed_p,
+                duration=dur,
+                text=clean_text,
+                caption_text=caption_hinglish,
+                key_label=key_label,
+            )
         )
         mixed_audio_paths.append(mixed_p)
 
