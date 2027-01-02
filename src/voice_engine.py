@@ -229,6 +229,145 @@ def _synth_edge_tts(text: str, emotion: str, voice: str, raw_out: Path) -> str |
     return None
 
 
+# Distinct FREE neural character voice profiles (Hindi male + female + pitch/rate/acoustic character!)
+ROLE_VOICES = {
+    "narrator": ("hi-IN-MadhurNeural", "+3%", "-3Hz", "narrator"),
+    "divine_male": ("hi-IN-MadhurNeural", "-6%", "-11Hz", "divine"),
+    "villain_male": ("hi-IN-MadhurNeural", "-4%", "-21Hz", "villain"),
+    "elder_male": ("hi-IN-MadhurNeural", "-10%", "-14Hz", "elder"),
+    "young_male": ("hi-IN-MadhurNeural", "+8%", "+7Hz", "young"),
+    "female": ("hi-IN-SwaraNeural", "+0%", "+2Hz", "female"),
+    "divine_female": ("hi-IN-SwaraNeural", "-5%", "-3Hz", "divine"),
+    "villain_female": ("hi-IN-SwaraNeural", "+6%", "-10Hz", "villain"),
+}
+
+
+def _polish_role_voice(in_path: Path, out_mp3: Path, acoustic: str = "narrator") -> None:
+    """Apply subtle studio warmth + optional gentle acoustic character (divine reverb / villain chest)."""
+    if acoustic == "divine":
+        af = (
+            "highpass=f=75,equalizer=f=220:t=q:w=1.2:g=2.5,equalizer=f=3400:t=q:w=1.4:g=2.2,"
+            "aecho=0.8:0.88:55|110:0.16|0.09,"
+            "acompressor=threshold=-20dB:ratio=3.0:attack=8:release=110:makeup=3"
+        )
+    elif acoustic == "villain":
+        af = (
+            "highpass=f=60,equalizer=f=130:t=q:w=1.0:g=4.0,equalizer=f=2600:t=q:w=1.4:g=2.0,"
+            "acompressor=threshold=-19dB:ratio=3.5:attack=6:release=95:makeup=3.5"
+        )
+    else:
+        af = (
+            "highpass=f=75,equalizer=f=180:t=q:w=1.2:g=2.5,equalizer=f=3200:t=q:w=1.4:g=2.0,"
+            "acompressor=threshold=-20dB:ratio=3.2:attack=8:release=110:makeup=3"
+        )
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-i", str(in_path), "-af", af,
+            "-c:a", "libmp3lame", "-q:a", "2", "-ar", "44100", "-ac", "2",
+            str(out_mp3),
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def _synth_edge_role(text: str, role: str, emotion: str, raw_out: Path) -> str | None:
+    """Synthesize a single speaker line with character-specific Hindi voice + subtle emotion tweak."""
+    voice, base_rate, base_pitch, _ = ROLE_VOICES.get(role, ROLE_VOICES["narrator"])
+    # Subtle rate nudge for intense/whisper/sad moments while preserving character identity
+    if emotion in ("whisper", "sad"):
+        rate = "-12%" if "-" in base_rate else "+0%"
+    elif emotion == "intense":
+        rate = "+10%" if "+" in base_rate else "+2%"
+    else:
+        rate = base_rate
+    clean = strip_audio_tags(text)
+
+    async def _run() -> None:
+        comm = edge_tts.Communicate(text=clean, voice=voice, rate=rate, pitch=base_pitch)
+        await comm.save(str(raw_out))
+
+    for attempt in range(3):
+        try:
+            asyncio.run(_run())
+            if raw_out.exists() and raw_out.stat().st_size > 800:
+                return f"edge:{role}({voice},{rate},{base_pitch})"
+        except Exception as exc:
+            print(f"[voice] edge-tts role={role} attempt {attempt + 1}/3 failed: {exc}")
+            time.sleep(1.2 * (attempt + 1))
+    return None
+
+
+def _synth_dialogue_scene(
+    segments: list[dict],
+    scene_idx: int,
+    temp_dir: Path,
+    out_mp3: Path,
+) -> tuple[bool, list[str]]:
+    """Render a multi-speaker dialogue scene stitched with natural 0.22s conversational pauses."""
+    seg_mp3s: list[Path] = []
+    roles_used: list[str] = []
+    gap_mp3 = temp_dir / "_dlg_gap.mp3"
+    if not gap_mp3.exists():
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+                "-t", "0.22", "-c:a", "libmp3lame", "-q:a", "4", str(gap_mp3),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+    for j, seg in enumerate(segments):
+        txt = strip_audio_tags(str(seg.get("text", "")).strip())
+        if not txt:
+            continue
+        role = str(seg.get("voice_role", "narrator")).strip().lower()
+        if role not in ROLE_VOICES:
+            role = "narrator"
+        emotion = str(seg.get("emotion", "dramatic")).strip().lower()
+        acoustic = ROLE_VOICES[role][3]
+        raw_p = temp_dir / f"dlg_{scene_idx:02d}_{j:02d}.src.mp3"
+        pol_p = temp_dir / f"dlg_{scene_idx:02d}_{j:02d}.mp3"
+
+        used = _synth_edge_role(txt, role, emotion, raw_p)
+        if not used:
+            from gtts import gTTS
+
+            gTTS(text=txt, lang="hi", slow=False).save(str(raw_p))
+            used = f"gtts:{role}"
+
+        _polish_role_voice(raw_p, pol_p, acoustic=acoustic)
+        raw_p.unlink(missing_ok=True)
+        seg_mp3s.append(pol_p)
+        roles_used.append(f"{seg.get('speaker', role)}={role}")
+
+    if not seg_mp3s:
+        return False, []
+
+    concat_items: list[Path] = []
+    for k, sp in enumerate(seg_mp3s):
+        concat_items.append(sp)
+        if k < len(seg_mp3s) - 1:
+            concat_items.append(gap_mp3)
+
+    list_file = temp_dir / f"dlg_list_{scene_idx:02d}.txt"
+    list_file.write_text("\n".join(f"file '{p.resolve()}'" for p in concat_items) + "\n", encoding="utf-8")
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(list_file),
+            "-c:a", "libmp3lame", "-q:a", "2", "-ar", "44100", "-ac", "2",
+            str(out_mp3),
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    return True, roles_used
+
+
 def synthesize_story_voices(
     *,
     scenes: list[dict],
@@ -238,33 +377,42 @@ def synthesize_story_voices(
     gemini_api_key: str,
     edge_voice: str = "hi-IN-MadhurNeural",
 ) -> tuple[list[Path], str]:
-    """Generate consistent, expressive, human-like voiceovers for every scene.
+    """Generate consistent expressive voiceovers + FREE multi-voice character dialogues!
 
-    Locks the chosen provider across the whole video so the narrator voice never changes mid-story!
+    Scenes with `dialogue_segments` automatically use distinct Hindi neural character voices
+    (narrator / divine_male / villain_male / elder_male / young_male / female / villain_female).
     Returns (polished_mp3_paths, engine_label).
     """
     temp_dir.mkdir(parents=True, exist_ok=True)
-    resolved_el_voice = resolve_elevenlabs_voice_id(elevenlabs_api_key, elevenlabs_voice_id) if elevenlabs_api_key else None
+    has_dialogue = any(isinstance(sc.get("dialogue_segments"), list) and len(sc.get("dialogue_segments") or []) >= 2 for sc in scenes)
+    resolved_el_voice = (
+        resolve_elevenlabs_voice_id(elevenlabs_api_key, elevenlabs_voice_id)
+        if (elevenlabs_api_key and not has_dialogue)
+        else None
+    )
 
-    # Candidate order: ElevenLabs v3 -> Gemini 3.8 Flash TTS -> Edge-TTS dynamic prosody -> gTTS
-    locked_provider: str | None = None
-    engine_label = "unknown"
+    locked_provider: str | None = "edge" if has_dialogue else None
+    engine_label = "edge:multi-voice-dialogue" if has_dialogue else "unknown"
+    if has_dialogue:
+        print("[voice] Multi-voice dialogue mode enabled (FREE Edge-TTS distinct character voices!)")
+
     out_paths: list[Path] = []
-
     for i, sc in enumerate(scenes):
+        segs = sc.get("dialogue_segments")
+        polished_p = temp_dir / f"voice_{i:02d}.mp3"
+        if isinstance(segs, list) and len(segs) >= 1 and any(str(s.get("voice_role", "narrator")).lower() != "narrator" for s in segs):
+            ok, roles_used = _synth_dialogue_scene(segs, i, temp_dir, polished_p)
+            if ok:
+                print(f"[voice] Scene {i + 1} multi-voice dialogue: {', '.join(roles_used)}")
+                out_paths.append(polished_p)
+                continue
+
         text = sc["narration"]
         emotion = str(sc.get("emotion", "hook" if i == 0 else "dramatic")).strip().lower()
         raw_p = temp_dir / f"raw_voice_{i:02d}.audio"
-        polished_p = temp_dir / f"voice_{i:02d}.mp3"
         used: str | None = None
 
-        providers_order = (
-            [locked_provider]
-            if locked_provider
-            else ["elevenlabs", "gemini_tts", "edge", "gtts"]
-        )
-
-        # Try locked provider first; if it fails mid-run, fall through cleanly
+        providers_order = [locked_provider] if locked_provider else ["elevenlabs", "gemini_tts", "edge", "gtts"]
         candidates = providers_order + [p for p in ("elevenlabs", "gemini_tts", "edge", "gtts") if p not in providers_order]
         for prov in candidates:
             if prov == "elevenlabs" and resolved_el_voice and elevenlabs_api_key:

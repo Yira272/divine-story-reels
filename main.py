@@ -220,6 +220,14 @@ def _validate_devanagari_script(data: dict, used_topics: list[str] | None = None
         kl = str(sc.get("key_label", "")).strip()
         if kl and _ARABIC_URDU_RE.search(kl):
             return f"scene {idx + 1} key_label contains forbidden Urdu/Arabic script: {kl!r}"
+        segs = sc.get("dialogue_segments")
+        if isinstance(segs, list):
+            for s_idx, seg in enumerate(segs):
+                stxt = str(seg.get("text", "")).strip()
+                if not stxt:
+                    return f"scene {idx + 1} dialogue segment {s_idx + 1} is empty"
+                if _ARABIC_URDU_RE.search(stxt) or not _DEVANAGARI_RE.search(stxt):
+                    return f"scene {idx + 1} dialogue segment {s_idx + 1} invalid script: {stxt[:40]!r}"
         total_words += len(narr.split())
     if used_topics is not None and total_words < 155:
         return f"story too short ({total_words} Hindi words; need 155-210 for 60-90s Reel)"
@@ -343,6 +351,12 @@ HUMAN VOICEOVER, HINGLISH CAPTIONS & GOLD KEYWORD PLAQUE RULE:
 - TOTAL TARGET: strictly **165 to 205 Devanagari Hindi words** across 8-9 scenes (so video reliably runs **65 to 86 seconds**!).
 - DO NOT write [brackets] or <tags> inside "narration"; put the feeling ONLY in the "emotion" field!
 - "caption_hinglish": Exact natural Roman-Hindi (Hinglish) transliteration of "narration" with `...` pauses preserved, NO Devanagari, NO emojis!
+- **CHARACTER DIALOGUE RULE (MAKES STORIES FEEL ALIVE LIKE A MOVIE!):**
+  * Pick **2 to 4 key dramatic scenes** (e.g., boon scene, angry challenge, warning, emotional plea, clever twist!) and include a `"dialogue_segments"` array where the **narrator sets up the line AND the actual character speaks their own dignified Hindi dialogue**!
+  * Example: narrator says `"तब नारायण मुस्कुराकर बोले..."`, then Vishnu speaks `"तुम्हारे पराक्रम से मैं प्रसन्न हूँ... जो वरदान चाहो, माँग लो!"`
+  * Also keep `"narration"` and `"caption_hinglish"` matching the combined spoken text of all segments in that scene (total words across all scenes STILL strictly **165–205 Hindi words**!).
+  * Valid `"voice_role"` values: `narrator`, `divine_male` (Vishnu/Ram/Shiva/Krishna — deep + divine echo), `villain_male` (Ravan/Kumbhkaran/asuras — booming deep voice), `elder_male` (Brahma/sages/elders — wise slow voice), `young_male` (Arjuna/Prahlad/youthful heroes), `female` (Sita/Draupadi/devotees), `divine_female` (Lakshmi/Saraswati/Parvati/Durga), `villain_female` (Surpanakha/Holika).
+  * On non-dialogue scenes, omit `"dialogue_segments"` or leave it `[]`.
 - "key_label": 1-2 short Devanagari Hindi memory-anchor words shown inside a glowing gold-bordered plum plaque above the character (e.g. "योग निद्रा", "मधु", "कैटभ", "घमंड", "वरदान", "छल", "संकट", "अंत"). Leave "" only if unnecessary!
 - "title_hinglish": Ultra-short viral 3-4 word Roman-Hindi banner title (double-check spelling! e.g. "KUMBHKARAN KI NEEND", "VED KAISE BACHE?", "5000 SAAL YUDDH").
 - "location_badge": 1-2 word realm/location pill label (e.g. "KSHIRSAGAR", "BRAHMALOK", "VAIKUNTH", "KAILASH", "LANKA").
@@ -438,6 +452,8 @@ CHECKLIST (fix anything wrong immediately — keep exact JSON schema, narration 
 4. **Scene-to-Scripture Accuracy:**
    - Ensure every scene's `image_prompt` matches the ACTUAL event, era, weapon, attire, and setting described in the original scripture (with rich foreground/midground/background details and clean top 25% sky).
    - Verify `title_hinglish` spelling (e.g. "NEEND" not "NEED").
+5. **Preserve Multi-Voice Character Dialogues:**
+   - Keep `dialogue_segments` intact (2-4 dramatic scenes with narrator + distinct character spoken Hindi lines and valid `voice_role`) and refine any character line so it sounds authentic & dignified!
 
 Return ONLY the corrected strict JSON object:
 {json.dumps(data, ensure_ascii=False)}
@@ -975,6 +991,14 @@ def render_reel(category: str, script: dict) -> None:
 
         clean_text = strip_audio_tags(sc["narration"])
         caption_hinglish = strip_audio_tags(sc.get("caption_hinglish") or "") or clean_text
+        segs = sc.get("dialogue_segments")
+        if isinstance(segs, list) and any(str(s.get("voice_role", "narrator")).lower() != "narrator" for s in segs):
+            joined_hi = " ".join(strip_audio_tags(str(s.get("text", ""))) for s in segs if str(s.get("text", "")).strip())
+            joined_hg = " ".join(strip_audio_tags(str(s.get("text_hinglish") or s.get("text") or "")) for s in segs if str(s.get("text_hinglish") or s.get("text") or "").strip())
+            if joined_hi:
+                clean_text = joined_hi
+            if joined_hg:
+                caption_hinglish = joined_hg
         key_label = strip_audio_tags(str(sc.get("key_label") or "")).strip()
         word_timings = align_scene_captions_whisper(voice_p, caption_hinglish, dur)
         raw_audios.append(
