@@ -1,0 +1,80 @@
+name: post_custom_reel
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Render only without posting to Instagram'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish_custom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core
+
+      - name: Install Python deps
+        run: pip install -r requirements.txt
+
+      - name: Render custom Antigravity Reel
+        env:
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: python scripts/render_custom_reel.py
+
+      - name: Save Reel artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: custom-reel-${{ github.run_number }}
+          path: |
+            output.mp4
+            caption.txt
+          retention-days: 7
+
+      - name: Upload video to GitHub Release
+        id: release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="reel-custom-$(date +%Y%m%d-%H%M%S)"
+          gh release create "$TAG" output.mp4 --title "$TAG" --notes "Custom character-locked Antigravity animated reel"
+          VIDEO_URL=$(gh release view "$TAG" --json assets --jq '.assets[0].url')
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "video_url=$VIDEO_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger Make Instagram Upload
+        id: ig_upload
+        if: ${{ !inputs.dry_run }}
+        env:
+          MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
+          VIDEO_URL: ${{ steps.release.outputs.video_url }}
+        run: |
+          export CAPTION=$(cat caption.txt)
+          python -c "import os, requests; r=requests.post(os.environ['MAKE_WEBHOOK_URL'], json={'video_url': os.environ['VIDEO_URL'], 'caption': os.environ['CAPTION']}); print(r.status_code, r.text); r.raise_for_status()"
+
+      - name: Save used topics and story memory
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add used_topics.txt category_state.json story_memory.json
+          git commit -m "Update history after custom reel post" || true
+          git push

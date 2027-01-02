@@ -1,0 +1,75 @@
+{
+  "topic": "Madhu Kaitabh Vadh and Restoration of Vedas by Lord Vishnu",
+  "category": "gods",
+  "title": "मधु कैटभ वध और वेदों की रक्षा",
+  "title_hinglish": "5000 SAAL YUDDH",
+  "location_badge": "KSHIRSAGAR",
+  "hook_style": "shock_number",
+  "story_archetype": "hidden_battle",
+  "sound_mood": "epic_war",
+  "audio_seed": 2027,
+  "next_improvement": "Keep authentic Vedic conflict-pride-twist arc with crisp Devanagari keyword plaques.",
+  "caption": "Kya aapko pata tha ki Vishnu ji ke yoga-nidra mein jaate hi do asuron ne chaaron Ved chura liye the?\n\nMadhu aur Kaitabh ka yeh mahayuddh 5000 saal tak chala! Fir Bhagwan Vishnu ne kaise ek chalaaki se unka vadh kiya?\n\nVideo ko end tak dekhein aur comment mein likhein: Jai Shri Hari\nApne doston ke saath share zaroor karein!\n\n#hindumythology #lordvishnu #mythologyfacts #sanatandharma #pauranikkatha",
+  "scenes": [
+    {
+      "image": "custom_reel/scene_1.jpg",
+      "narration": "विष्णु योग निद्रा में थे... और चारों वेद गायब हो गए! यह महायुद्ध पाँच हज़ार साल चला—और अंत में एक ऐसी चालाकी हुई, जो आपके रोंगटे खड़े कर देगी!",
+      "caption_hinglish": "Vishnu yoga-nidra mein the... aur chaaron Ved gayab! Yeh yuddh 5000 saal chala—fir hui ek adbhut chalaaki!",
+      "key_label": "",
+      "emotion": "hook",
+      "sfx_cue": "boom",
+      "motion": "zoom_in",
+      "style": "cosmic_nebula"
+    },
+    {
+      "image": "custom_reel/scene_2.jpg",
+      "narration": "क्षीरसागर में भगवान विष्णु की नाभि से एक दिव्य कमल खिला... और उस पर प्रकट हुए चार मुख वाले ब्रह्मा जी। पर तभी अंधेरे से दो भयानक असुर उभर आए!",
+      "caption_hinglish": "Vishnu ki naabhi se divya kamal khila... aur prakat hue Brahma ji. Tabhi andhere se ubhar aaye do asur!",
+      "key_label": "ब्रह्मा",
+      "emotion": "awe",
+      "sfx_cue": "sparkle",
+      "motion": "pan_up",
+      "style": "divine_radiance"
+    },
+    {
+      "image": "custom_reel/scene_3.jpg",
+      "narration": "ये थे मधु और कैटभ! जन्म लेते ही दोनों ने ब्रह्मा जी के चारों वेद चुरा लिए... और उन्हें पाताल के अथाह सागर में छिपा दिया। ब्रह्मा जी ने काँपते स्वर में विष्णु को पुकारा।",
+      "caption_hinglish": "Yeh the Madhu aur Kaitabh! Dono ne Brahma ji ke chaaron Ved chura liye... aur paatal saagar mein chhipa diye.",
+      "key_label": "मधु-कैटभ",
+      "emotion": "suspense",
+      "sfx_cue": "thunder",
+      "motion": "zoom_in",
+      "style": "mystic_horror"
+    },
+    {
+      "image": "custom_reel/scene_4.jpg",
+      "narration": "भगवान विष्णु जागे... और प्रलय के सागर पर पाँच हज़ार साल तक भयंकर युद्ध चला! पर असुरों की शक्ति नहीं थकी—और उनका घमंड आसमान छूने लगा।",
+      "caption_hinglish": "Vishnu jaage... aur 5000 saal tak bhayankar yuddh chala! Asur nahi thake—unka ghamand aasmaan chhoone laga.",
+      "key_label": "घमंड",
+      "emotion": "intense",
+      "sfx_cue": "heartbeat",
+      "motion": "zoom_in",
+      "style": "sacred_fire"
+    },
+    {
+      "image": "custom_reel/scene_5.jpg",
+      "narration": "तब नारायण ने एक अद्भुत चाल चली—उन्हें वरदान माँगने को कहा! घमंड में चूर असुर चारों ओर पानी देख कर बोले—हमें वहीं मारो जहाँ एक बूँद पानी न हो!",
+      "caption_hinglish": "Narayan ne unhe vardaan maangne ko kaha! Ghamand mein asur bole—humein wahin maaro jahan paani na ho!",
+      "key_label": "वरदान",
+      "emotion": "dramatic",
+      "sfx_cue": "shankh",
+      "motion": "zoom_out",
+      "style": "cosmic_nebula"
+    },
+    {
+      "image": "custom_reel/scene_6.jpg",
+      "narration": "विष्णु मुस्कुराए... उन्होंने अपनी विशाल जंघाओं पर दोनों का वध किया—जहाँ पानी नहीं था—और चारों वेद ब्रह्मा जी को लौटा दिए! क्या आपको यह कथा पहले से पता थी? कमेंट में जय श्री हरि लिखें और दोस्तों संग शेयर करें!",
+      "caption_hinglish": "Vishnu muskuraaye... apni janghaon par unka vadh kar Ved lauta diye! Comment: Jai Shri Hari — aur share karein!",
+      "key_label": "विजय",
+      "emotion": "calm",
+      "sfx_cue": "bell",
+      "motion": "zoom_out",
+      "style": "divine_radiance"
+    }
+  ]
+}
