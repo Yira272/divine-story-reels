@@ -380,12 +380,16 @@ Return STRICT JSON only (no markdown fences):
 Valid `motion` values: zoom_in, zoom_out, pan_up, pan_down.
 """
 
-    models_to_try = ("gemini-3.5-flash-lite", "gemini-2.5-flash")
+    models_to_try = ("gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen")
     last_err: Exception | None = None
     for model_name in models_to_try:
         for attempt in range(3):
             try:
-                resp = client.models.generate_content(model=model_name, contents=prompt)
+                resp = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config={"response_mime_type": "application/json"},
+                )
                 data = _extract_json(resp.text)
                 script_err = _validate_devanagari_script(data, used_topics=used)
                 if script_err is None:
@@ -398,7 +402,9 @@ Valid `motion` values: zoom_in, zoom_out, pan_up, pan_down.
             except Exception as exc:
                 last_err = exc
                 print(f"[script] {model_name} attempt {attempt + 1}/3 failed: {exc}")
-                time.sleep(6)
+                if "404" in str(exc) or "NOT_FOUND" in str(exc):
+                    break
+                time.sleep(8)
 
     raise RuntimeError(f"Gemini script generation failed: {last_err}")
 
