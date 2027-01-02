@@ -2,7 +2,7 @@ name: daily_reel
 
 on:
   schedule:
-    - cron: '30 13 * * *'
+    - cron: '22 13 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
