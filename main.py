@@ -309,17 +309,23 @@ STRICT CHARACTER MATCH, ANATOMY & DETAILED SCENE RULE:
 - EVERY SINGLE SCENE (ALL 8 to 9 scenes!) MUST show expressive visible mythological characters acting out the EXACT moment in that scene's "narration".
 - Har scene me jis character ke baare me "narration" baat kar raha hai, "characters_in_scene" me SIRF un characters ka exact naam likho jo us frame me clearly dikh rahe hain (max 2 main characters per scene, e.g. ["Vishnu"] ya ["Brahma", "Kumbhkaran"]).
 - "characters" object = IMMUTABLE CHARACTER DESIGN BIBLE! Har character ke liye exact permanent visual traits likho jo EK BHI scene mein nahi badlenge: exact number of heads & arms, skin color, age, exact beard/clean-shaven/hair style, tilak shape/color, exact golden crown/mukut shape with jewel, exact upper+lower attire colors & jewelry, signature weapon/prop.
-- TRADITIONAL HINDU ICONOGRAPHY ANATOMY CHEAT-SHEET (NEVER HALLUCINATE EXTRA ARMS OR WRONG HEADS!):
-  * Normal kings, warriors, demons, sages, devotees & human-form gods (Rama, Lakshman, Hanuman, Arjuna, Karna, Krishna, Kumbhkaran, Narad, Vikram, Betal, Yamraj, Yamdoot, Shani, Shiva standard form): STRICTLY "EXACTLY 2 arms and 1 head"!
-  * Vishnu / Narayan / Narasimha: "EXACTLY 4 arms and 1 head" (holding conch, chakra, mace, lotus).
-  * Brahma: "4 heads (3 visible symmetrically) and 4 arms, pure white beard, white-and-gold/crimson silk robes, seated on blooming pink lotus".
-  * Ravan: "10 crowned heads arranged neatly in a symmetrical arc behind 1 central head, ornate dark-gold armor".
-  * Devi / Durga / Kali: explicitly write exact arm count (4 or 8) and authentic ornaments.
-  * NEVER give Yamaraj/Yamdoot/asuras Western devil horns or medieval knight armor — always regal ancient Indian crowns, tilak, silk dhotis, ornate gold armlets!
-- "image_prompt" MUST describe a **RICH, CINEMATIC, HIGHLY DETAILED 3-LAYER STORY ENVIRONMENT** matching the narration (NEVER a blank empty sky or sparse flat backdrop!):
-  1. **Foreground:** water ripples, lotus petals, glowing brass oil lamps/diyas, carved marble steps, drifting embers/sparks, stone railings, or foreground foliage framing depth.
-  2. **Midground:** exact camera angle (wide / medium / low-angle confrontation / emotional close-up — vary across scenes!), exact character pose & facial expression, exact story props (glowing Vedas manuscripts, drawn golden bow, sacred fire altar, royal throne, golden chariot).
-  3. **Background:** rich authentic ancient Indian setting — ornate carved temple spires, golden Lanka domes, grand palace pillars with banners, Himalayan snowy peaks, cosmic Milky Ocean & swirling starry nebulae, glowing battlefield clouds — keeping **ONLY the top 25% sky relatively clean** for the gold Devanagari keyword plaque!
+- TRADITIONAL VEDIC / PURANIC / ITIHASA CANONICAL LOOKBOOK (100% SHASTRIC ACCURACY — ZERO MODERN/ANIME/WESTERN INVENTIONS!):
+  * STRICTLY FORBIDDEN on ALL Indian mythological characters: NO blonde/yellow/blue-green/neon hair, NO European/anime Caucasian faces, NO leather belts/pouches/boots, NO medieval Western plate armor, NO zombie-grey skin, NO Western devil horns! Every human/king/sage/warrior has warm natural Indian brown/wheatish/dusky skin and dark black hair (or pure white for elders/sages/Brahma).
+  * **Vanaras** (Hanuman, Sugriva, Bali, Angad, **Nal, Neel**, Jambavan [bear]): Authentic ancient Indian Vanara features — expressive monkey-like muzzle/face, rounded ears, warm golden-brown/reddish-brown fur, long curved tail clearly visible, broad muscular shoulders, saffron/red/gold unstitched silk dhoti, rudraksha/gold armlets, vanamala garland! NEVER draw Vanaras as human boys with colored hair!
+  * **Lord Vishnu / Narayan / Narasimha**: Deep raincloud-blue (meghavarna) serene clean-shaven Indian face, vertical white-red Urdhva Pundra tilak, **EXACTLY 4 arms and 1 head** (holding Panchajanya shankh, Sudarshan chakra, Kaumodaki gada, pink lotus), yellow-gold pitambara silk dhoti, tall conical golden Kiritamukuta crown, Kaustubha gem & Vanamala garland.
+  * **Lord Ram & Lakshman**: Calm dusk-blue (shyamavarna Ram) / warm fair-wheatish (gaura Lakshman), clean-shaven royal Indian Kshatriya princes, thick black hair tied in jata (forest exile) or ornate golden mukut (Ayodhya), vertical tilak, saffron/tree-bark valkala (in exile/Ram Setu!) or royal silk dhoti (in palace), wooden/golden Kodanda bow & arrow quiver, **EXACTLY 2 arms and 1 head**.
+  * **Lord Krishna**: Deep sky/raincloud-blue (shyamavarna), dark curly black hair with peacock feather (morpankh), yellow silk pitambara dhoti, wooden bansuri flute, Vaijayanti flower garland, vertical tilak, **EXACTLY 2 arms and 1 head**.
+  * **Lord Shiva / Mahadev**: Camphor-fair ash-smeared (bhasma) skin, dark matted hair (jata) with crescent moon & Ganga stream, vertical third eye, serpent Vasuki around neck, rudraksha malas, tiger-skin lower garment, Trishul & Damru, **EXACTLY 2 arms and 1 head**.
+  * **Lord Brahma**: **4 heads (3 clearly visible symmetrically) and 4 arms**, pure white beard, warm golden-fair skin, white-and-gold or crimson silk robes, seated on blooming pink lotus, holding palm-leaf Vedas manuscripts, kamandalu & akshamala rosary.
+  * **Rishis / Sages** (Vashistha, Vishwamitra, Narad, Valmiki, Dadhichi, Markandeya): Warm Indian wheat/brown skin, black or pure white hair tied in topknot (shikha/jata), simple unstitched saffron/white dhoti & uttariya, sacred thread (janeu), rudraksha, wooden kamandalu (or Mahati veena for Narad). **NO crowns on ascetic sages!**
+  * **Asuras / Rakshasas** (Ravan, Kumbhkaran, Hiranyakashipu, Madhu, Kaitabha): Regal dusky/dark-bronze ancient Indian complexion (NOT zombie grey!), thick black hair & moustache/beard, gold Indian mukut & crimson/gold silk dhoti, traditional Indian gada/sword/bow. **Kumbhkaran: EXACTLY 2 arms, 1 head** (giant muscular warrior). **Ravan: 10 crowned heads neatly arched symmetrically around 1 central head.**
+  * **Yamaraj / Yamdoot / Shani**: Deep dusky/dark-blue regal ancient Indian complexion, golden crown, red/black silk dhoti, golden gada/danda or coiled pasha rope, commanding calm gaze.
+  * **Devi / Goddesses** (Lakshmi, Saraswati, Parvati, Durga, Kali, Sita): Traditional Indian silk saree with zari border, bindi/sindoor/gold ornaments, authentic vahanas & props (Lakshmi: red saree, pink lotus; Saraswati: white saree, veena, white swan; Sita: saffron/red saree).
+  * **Kings / Queens** (Vikramaditya, Harishchandra, Dasharath, Yudhishthira, Arjuna, Karna): Warm Indian brown/wheat skin, dark black hair, traditional Kshatriya tilak, unstitched silk dhoti & uttariya, ornate Indian mukut, gold/pearl necklaces, **EXACTLY 2 arms and 1 head**.
+- "image_prompt" MUST describe a **RICH, CINEMATIC, HIGHLY DETAILED 3-LAYER SCRIPTURE-ACCURATE ENVIRONMENT** matching the EXACT original text (Vedas / Puranas / Valmiki Ramayan / Mahabharat):
+  1. **Foreground:** water ripples, lotus petals, glowing brass oil lamps/diyas, carved marble steps, drifting embers/sparks, stone railings, sacred kusha grass, or ancient boulder stones.
+  2. **Midground:** exact camera angle (wide / medium / low-angle confrontation / emotional close-up — vary across scenes!), exact character pose & facial expression, exact scripture props (palm-leaf Vedas, Kodanda bow, inscribed Ram Setu stones, sacred yagna fire kund, Sheshnag coils, royal throne, golden rath chariot).
+  3. **Background:** authentic ancient Indian scripture setting — Rishikesh/Dandaka forest ashram, golden Lanka domes, Ayodhya palace pillars, Himalayan snowy Kailash peaks, cosmic Kshirsagar milky ocean & starry nebulae, Kurukshetra battlefield banners — keeping **ONLY the top 25% sky relatively clean** for the gold Devanagari keyword plaque!
 
 MANDATORY 60-90 SECOND COMPLETE VIRAL STORY FORMULA (EXACTLY 8 TO 9 SCENES, 165-205 HINDI WORDS TOTAL — KAHANI PURI HONI CHAHIYE, 90s SE ZYADA LAMBI NAHI!):
 1. Scene 1 (emotion: "hook"): FIRST 6-7 WORDS = INSTANT CURIOSITY PUNCH + gripping tease! (15-20 Hindi words)
@@ -395,7 +401,7 @@ Valid `motion` values: zoom_in, zoom_out, pan_up, pan_down.
                 if script_err is None:
                     total_w = sum(len(str(s.get("narration", "")).split()) for s in data.get("scenes", []))
                     print(f"[script] Accepted {len(data['scenes'])} scenes, {total_w} Hindi words via {model_name}")
-                    return data
+                    return _audit_scripture_accuracy(client, data, category, used)
                 last_err = RuntimeError(f"{model_name} failed validation: {script_err}")
                 print(f"[script] {model_name} attempt {attempt + 1}/3 rejected ({script_err}); retrying...")
                 time.sleep(3)
@@ -407,6 +413,51 @@ Valid `motion` values: zoom_in, zoom_out, pan_up, pan_down.
                 time.sleep(8)
 
     raise RuntimeError(f"Gemini script generation failed: {last_err}")
+
+
+def _audit_scripture_accuracy(client, data: dict, category: str, used_topics: list[str]) -> dict:
+    """Fast FREE second-pass Vedic/Puranic Scholar check ensuring authentic character & scene fidelity."""
+    audit_prompt = f"""
+You are a strict Sanskrit scholar of the Vedas, Puranas, Valmiki Ramayan, and Mahabharat.
+Audit and DIRECTLY FIX the JSON below for 100% authentic scripture accuracy ({category.upper()}):
+
+CHECKLIST (fix anything wrong immediately — keep exact JSON schema, narration length 165-205 Hindi words, pure Devanagari in title/narration/key_label!):
+1. **Species & Race Accuracy:**
+   - Nal, Neel, Hanuman, Sugriva, Bali, Angad = VANARAS (expressive monkey-like face/muzzle, golden-brown/reddish-brown fur, long curved tail, silk dhoti, NEVER human anime boys!).
+   - Jambavan = giant bear warrior. Jatayu/Sampati = divine giant eagles.
+2. **NO Western / Anime / Modern Hallucinations:**
+   - Remove ANY blonde/yellow/blue-green/neon hair, European/Caucasian faces, leather belts/pouches/boots, medieval plate armor, zombie-grey skin, or devil horns!
+   - Humans/warriors/kings have warm Indian brown/wheat/dusky skin and natural black hair (pure white for elders/sages/Brahma).
+3. **Exact Traditional Iconography & Anatomy:**
+   - Standard warriors/humans/Vanaras/sages/Shiva: EXACTLY 2 arms, 1 head.
+   - Vishnu/Narayan/Narasimha: 4 arms (shankh, chakra, gada, lotus), dark raincloud-blue skin, yellow pitambara, tall conical Kiritamukuta crown.
+   - Brahma: 4 heads (3 visible), 4 arms, white beard, pink lotus, palm-leaf Vedas.
+   - Ravan: 10 crowned heads symmetrically arched. Kumbhkaran: giant warrior, EXACTLY 2 arms, 1 head.
+   - Ascetic Rishis/Sages: NO crowns — topknot (jata/shikha), janeu, simple saffron/white dhoti.
+   - Ram in exile / Ram Setu: saffron/tree-bark valkala (NOT gold palace armor).
+4. **Scene-to-Scripture Accuracy:**
+   - Ensure every scene's `image_prompt` matches the ACTUAL event, era, weapon, attire, and setting described in the original scripture (with rich foreground/midground/background details and clean top 25% sky).
+   - Verify `title_hinglish` spelling (e.g. "NEEND" not "NEED").
+
+Return ONLY the corrected strict JSON object:
+{json.dumps(data, ensure_ascii=False)}
+"""
+    for model_name in ("gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"):
+        try:
+            resp = client.models.generate_content(
+                model=model_name,
+                contents=audit_prompt,
+                config={"response_mime_type": "application/json"},
+            )
+            audited = _extract_json(resp.text)
+            if _validate_devanagari_script(audited, used_topics=used_topics) is None:
+                print(f"[audit] Scripture accuracy verified & refined via {model_name}")
+                return audited
+            print(f"[audit] {model_name} output failed validation; trying next/fallback.")
+        except Exception as exc:
+            print(f"[audit] {model_name} skipped: {str(exc)[:140]}")
+    print("[audit] Keeping original validated script (audit pass unavailable).")
+    return data
 
 
 _CF_QUOTA_EXHAUSTED = False
@@ -602,7 +653,9 @@ def generate_ai_image(
         "anatomically accurate hands and limbs, serene expressive faces, clean uncluttered top 25% sky headroom, "
         "vertical 9:16 portrait composition, "
         "no extra arms, no extra hands, no extra fingers, no extra heads, no merged faces, no costume swap, "
-        "no deformed anatomy, no Western devil armor, no chibi toddler look, no 3D render, no photorealism, no text, no watermark"
+        "no deformed anatomy, no blonde hair, no blue-green hair, no neon hair, no European anime face, "
+        "no leather belt or pouch, no medieval European plate armor, no zombie grey skin, no Western devil horns, "
+        "no chibi toddler look, no 3D render, no photorealism, no text, no watermark"
     )
     ref_prompt = f"{ref_prefix}{base_prompt}" if ref_bytes_list else base_prompt
 
